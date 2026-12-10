@@ -1,0 +1,573 @@
+/* Derived from the user-supplied Frame Crafts stylesheet. Scoped to plugin widgets. */
+.fcc{--primary-dark:#0f2e24;--primary-blue:#1a73e8;--text-main:#1f2d2a;--text-muted:#5b6b67;--bg-white:#fff;--bg-soft:#f6f8f7;--border-light:#e4ebe8;--shadow-card:0 8px 24px rgba(15,46,36,.08);--radius:12px;--transition:all .3s ease;font-family:'Poppins',sans-serif;font-size:16px;font-weight:400;line-height:1.6;color:var(--text-main);width:100%;text-align:left;-webkit-font-smoothing:antialiased}
+.fcc *,.fcc *::before,.fcc *::after{box-sizing:border-box}
+.fcc h2,.fcc h3,.fcc h4,.fcc p,.fcc ul{margin:0;padding:0}
+.fcc h2,.fcc h3,.fcc h4{font-family:inherit;font-weight:700;line-height:1.25;color:var(--primary-dark)}
+.fcc button,.fcc input,.fcc select,.fcc textarea{font-family:inherit;line-height:1.6;letter-spacing:normal;text-transform:none}
+.fcc button{box-shadow:none;text-decoration:none}
+.fcc img{display:block;max-width:100%}
+.fcc .fcc-icon{width:14px;height:14px;display:inline-block;vertical-align:-1px;fill:var(--primary-blue);flex-shrink:0}
+.fcc .btn{
+    display: inline-block;
+    padding: 14px 32px;
+    font-size: 15.2px;
+    font-weight: 600;
+    border-radius: 50px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: var(--transition);
+    text-align: center;
+}
+.fcc .btn-primary{
+    background-color: var(--primary-blue);
+    color: #ffffff;
+}
+.fcc .btn-primary:hover{
+    background-color: #1557b0;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(26, 115, 232, 0.3);
+}
+.fcc .btn-block{
+    width: 100%;
+}
+.fcc .job-list{
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 860px;
+    margin: 0 auto;
+}
+.fcc .job-item{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 28px 32px;
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-left: 4px solid var(--primary-blue);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    transition: var(--transition);
+}
+.fcc .job-item:hover{
+    transform: translateX(4px);
+}
+.fcc .job-info h3{
+    font-size: 19.2px;
+    margin-bottom: 6px;
+}
+.fcc .job-info p{
+    color: var(--text-muted);
+    font-size: 14.72px;
+}
+.fcc .job-info i{
+    color: var(--primary-blue);
+    margin-right: 4px;
+}
+.fcc .event-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 32px;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+.fcc .event-card{
+    display: flex;
+    gap: 24px;
+    padding: 28px;
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    transition: var(--transition);
+}
+.fcc .event-card:hover{
+    transform: translateY(-4px);
+}
+.fcc .date-badge{
+    flex-shrink: 0;
+    width: 88px;
+    height: 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--primary-dark);
+    color: #ffffff;
+    border-radius: 10px;
+}
+.fcc .date-badge .day{
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+}
+.fcc .date-badge .month{
+    font-size: 13.6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+}
+.fcc .date-badge .year{
+    font-size: 11.2px;
+    opacity: 0.8;
+}
+.fcc .event-info h3{
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+.fcc .event-info p{
+    color: var(--text-muted);
+    font-size: 15.2px;
+    margin-bottom: 10px;
+}
+.fcc .event-meta{
+    color: var(--primary-blue) !important;
+    font-weight: 500;
+    font-size: 14.08px !important;
+}
+.fcc .contact-form{
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 40px;
+    box-shadow: var(--shadow-card);
+}
+.fcc .form-group{
+    margin-bottom: 20px;
+}
+.fcc .form-group label{
+    display: block;
+    font-size: 14.4px;
+    font-weight: 500;
+    color: var(--primary-dark);
+    margin-bottom: 8px;
+}
+.fcc .form-group input,
+.fcc .form-group textarea{
+    width: 100%;
+    padding: 14px 16px;
+    font-family: inherit;
+    font-size: 15.2px;
+    color: var(--text-main);
+    background-color: var(--bg-soft);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    transition: var(--transition);
+}
+.fcc .form-group input:focus,
+.fcc .form-group textarea:focus{
+    outline: none;
+    border-color: var(--primary-blue);
+    background-color: var(--bg-white);
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+}
+.fcc .form-group textarea{
+    resize: vertical;
+}
+@media (max-width: 600px){
+.fcc .contact-form{
+        padding: 28px 22px;
+    }
+.fcc .job-item{
+        flex-direction: column;
+        align-items: flex-start;
+    }
+.fcc .job-item .btn{
+        width: 100%;
+    }
+.fcc .event-card{
+        flex-direction: column;
+    }
+}
+.fcc .section-tag{
+    display: inline-block;
+    font-size: 12.8px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--primary-blue);
+    margin-bottom: 10px;
+}
+.fcc .gallery-grid{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+.fcc .gallery-item{
+    overflow: hidden;
+    border-radius: var(--radius);
+    height: 260px;
+}
+.fcc .gallery-item img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: var(--transition);
+}
+.fcc .gallery-item:hover img{
+    transform: scale(1.05);
+}
+@media (max-width: 992px){
+.fcc .gallery-grid{
+        grid-template-columns: 1fr;
+    }
+}
+.fcc .job-filters{
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 28px;
+}
+.fcc .filter-btn{
+    padding: 8px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--border-light);
+    background: var(--bg-white);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 14.4px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+}
+.fcc .filter-btn:hover,
+.fcc .filter-btn.active{
+    background: var(--primary-dark);
+    color: var(--bg-white);
+    border-color: var(--primary-dark);
+}
+.fcc .job-card{
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+}
+.fcc .job-card.hidden{
+    display: none;
+}
+.fcc .job-top{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.fcc .job-actions{
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.fcc .btn-outline{
+    display: inline-block;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--border-light);
+    background: var(--bg-white);
+    color: var(--primary-dark);
+    font-family: inherit;
+    font-size: 14.4px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+.fcc .btn-outline:hover{
+    border-color: var(--primary-dark);
+}
+.fcc .job-details{
+    display: none;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-light);
+}
+.fcc .job-card.open .job-details{
+    display: block;
+}
+.fcc .job-details-grid{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+.fcc .job-details h4{
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+.fcc .job-details ul{
+    list-style: disc;
+    padding-left: 20px;
+    color: var(--text-muted);
+    font-size: 14.72px;
+}
+.fcc .job-details li{
+    margin-bottom: 6px;
+}
+.fcc .emp-form{
+    max-width: 780px;
+    margin: 0 auto;
+}
+.fcc .emp-form-grid{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+.fcc .emp-form .form-group{
+    margin-bottom: 18px;
+}
+.fcc .emp-form label{
+    display: block;
+    font-size: 14.4px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--primary-dark);
+}
+.fcc .emp-form input,
+.fcc .emp-form select,
+.fcc .emp-form textarea{
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 15.2px;
+    background: var(--bg-white);
+}
+.fcc .form-status{
+    margin-top: 14px;
+    font-size: 15.2px;
+    font-weight: 500;
+    color: var(--primary-dark);
+}
+@media (max-width: 768px){
+.fcc .job-details-grid,
+.fcc .emp-form-grid{
+        grid-template-columns: 1fr;
+    }
+}
+.fcc .modal-overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 46, 36, 0.65);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 2000;
+}
+.fcc .modal-overlay[hidden]{
+    display: none;
+}
+.fcc .modal-box{
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--bg-white);
+    border-radius: var(--radius);
+    padding: 36px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+.fcc .modal-close{
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border-light);
+    background: var(--bg-soft);
+    color: var(--primary-dark);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: var(--transition);
+}
+.fcc .modal-close:hover{
+    background: var(--primary-dark);
+    color: var(--bg-white);
+}
+.fcc .modal-header{
+    margin-bottom: 24px;
+    padding-right: 32px;
+}
+.fcc .modal-header h2{
+    font-size: 26.4px;
+    margin-bottom: 6px;
+}
+.fcc .modal-header p{
+    color: var(--text-muted);
+    font-size: 14.72px;
+}
+@media (max-width: 576px){
+.fcc .modal-box{
+        padding: 24px 18px;
+    }
+}
+.fcc .featured-event{
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 32px;
+    align-items: center;
+    background: var(--bg-soft);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 48px;
+    box-shadow: var(--shadow-card);
+}
+.fcc .featured-event-media img{
+    width: 100%;
+    height: 100%;
+    min-height: 290px;
+    object-fit: cover;
+}
+.fcc .featured-event-body{
+    padding: 32px 32px 32px 0;
+}
+.fcc .featured-event-body h3{
+    font-size: 28px;
+    margin-bottom: 12px;
+}
+.fcc .featured-event-body p{
+    color: var(--text-muted);
+    margin-bottom: 18px;
+}
+.fcc .featured-meta{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-size: 14.4px;
+    color: var(--primary-dark);
+    font-weight: 500;
+    margin-bottom: 22px;
+}
+.fcc .featured-meta i{
+    color: var(--primary-blue);
+    margin-right: 6px;
+}
+.fcc .event-filters{
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 32px;
+}
+.fcc .event-tag{
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--primary-blue);
+    margin-bottom: 6px;
+}
+.fcc .event-card.hidden{
+    display: none;
+}
+.fcc .event-info .btn-outline{
+    margin-top: 14px;
+}
+@media (max-width: 992px){
+.fcc .featured-event{
+        grid-template-columns: 1fr;
+    }
+.fcc .featured-event-body{
+        padding: 0 24px 28px;
+    }
+}
+
+.fcc [hidden]{display:none!important}
+.fcc .fcc-honeypot{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
+.fcc .job-info p{margin-bottom:0}
+.fcc .job-info p span{display:inline}
+.fcc .job-actions .btn{flex-shrink:0}
+.fcc .job-details{display:block}
+.fcc .form-status:empty{display:none}
+.fcc .fcc-error{color:#b42318}
+.fcc :focus-visible{outline:2px solid var(--primary-blue);outline-offset:3px}
+.fcc .form-group input,.fcc .form-group select,.fcc .form-group textarea{min-height:49px;color:var(--text-main);box-shadow:none}
+.fcc .emp-form input:focus,.fcc .emp-form select:focus,.fcc .emp-form textarea:focus{outline:none;border-color:var(--primary-blue);box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+.fcc .modal-close{padding:0;font-size:22px;line-height:1}
+.fcc .modal-overlay{z-index:999999}
+.fcc .featured-event{margin-bottom:0}
+.fcc .featured-event-media{height:100%;min-height:290px}
+.fcc .featured-event-media img{height:100%;width:100%;object-fit:cover}
+.fcc .featured-meta>span{display:inline-block}
+.fcc .event-info{min-width:0}
+.fcc .event-meta{margin-bottom:10px}
+.fcc .event-meta>span{display:inline}
+.fcc .gallery-item{margin:0}
+.fcc .fcc-empty{text-align:center;color:var(--text-muted);padding:24px}
+.fcc button:disabled{opacity:.65;cursor:wait;transform:none}
+@media(max-width:768px){.fcc .event-grid{grid-template-columns:1fr}.fcc .modal-box{max-height:90dvh}.fcc .job-actions{flex-wrap:wrap}}
+@media(max-width:600px){.fcc .job-top{align-items:flex-start;flex-direction:column}.fcc .job-actions{width:100%}.fcc .job-actions .btn,.fcc .job-actions .btn-outline{flex:1}.fcc .job-item{padding:24px 22px}.fcc .event-card{padding:24px}.fcc .modal-overlay{padding:12px}.fcc .gallery-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.fcc *{transition:none!important;scroll-behavior:auto!important}.fcc .job-item:hover,.fcc .event-card:hover,.fcc .btn-primary:hover{transform:none}}
+
+/* Gallery lightbox: native top layer avoids transformed Elementor containers. */
+.fcc .fcc-gallery-link{display:block;width:100%;height:100%;cursor:zoom-in;color:inherit;text-decoration:none}
+.fcc .fcc-gallery-link:focus-visible{outline-offset:-4px}
+.fcc.fcc-lightbox{position:fixed;inset:0;margin:0;width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;border:0;padding:64px 76px 40px;background:rgba(8,22,18,.97);color:#fff;overflow:hidden;overscroll-behavior:contain;z-index:2147483647}
+.fcc.fcc-lightbox::backdrop{background:rgba(8,22,18,.85)}
+.fcc-lightbox:not([open]){display:none}
+.fcc.fcc-lightbox .fcc-lightbox-stage{height:100%;width:100%;display:flex;align-items:center;justify-content:center;touch-action:pan-y pinch-zoom}
+.fcc.fcc-lightbox figure{margin:0;display:flex;flex-direction:column;align-items:center;max-width:100%;max-height:100%;gap:12px}
+.fcc.fcc-lightbox .fcc-lightbox-image{max-width:100%;max-height:calc(100vh - 180px);max-height:calc(100dvh - 180px);width:auto;height:auto;object-fit:contain;border-radius:4px;user-select:none;-webkit-user-drag:none}
+.fcc.fcc-lightbox figcaption{text-align:center;color:#fff;font-size:14px;max-height:48px;overflow:auto;overflow-wrap:anywhere}
+.fcc.fcc-lightbox button{position:absolute;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;padding:0;font-size:32px;line-height:1;cursor:pointer}
+.fcc.fcc-lightbox button:hover{background:rgba(255,255,255,.25)}
+.fcc.fcc-lightbox button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.fcc.fcc-lightbox .fcc-lightbox-close{top:16px;right:20px}
+.fcc.fcc-lightbox .fcc-lightbox-prev{left:16px;top:calc(50% - 22px)}
+.fcc.fcc-lightbox .fcc-lightbox-next{right:16px;top:calc(50% - 22px)}
+.fcc.fcc-lightbox .fcc-lightbox-counter{position:absolute;left:24px;top:24px;font-size:14px;color:#fff;margin:0}
+.fcc.fcc-lightbox .fcc-lightbox-status{position:absolute;left:76px;right:76px;top:50%;text-align:center;color:#fff;font-size:14px;margin:0}
+@media(max-width:600px){.fcc.fcc-lightbox{padding:72px 12px 84px}.fcc.fcc-lightbox .fcc-lightbox-prev{left:calc(50% - 54px);top:auto;bottom:20px}.fcc.fcc-lightbox .fcc-lightbox-next{right:calc(50% - 54px);top:auto;bottom:20px}.fcc.fcc-lightbox .fcc-lightbox-image{max-height:calc(100dvh - 220px)}.fcc.fcc-lightbox .fcc-lightbox-status{left:20px;right:20px}}
+.fcc.fcc-lightbox{box-sizing:border-box}
+
+/* Team cards and profiles: light surfaces, portrait-first layout. */
+.fcc .fcc-team-heading{display:flex;align-items:center;gap:14px;margin-bottom:32px}
+.fcc .fcc-team-heading h2{font-size:24px;font-weight:500;white-space:nowrap}
+.fcc .fcc-team-heading>span{height:1px;flex:1;background:var(--primary-blue);opacity:.35}
+.fcc .team-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.fcc .team-card{border:1px solid var(--border-light);border-radius:8px;background:var(--bg-white);overflow:hidden;box-shadow:0 5px 20px rgba(15,46,36,.04);min-width:0}
+.fcc .fcc-team-trigger{display:block;width:100%;padding:0;border:0;border-radius:0;background:transparent;color:var(--primary-dark);text-align:center;cursor:pointer}
+.fcc .fcc-team-photo{display:block;aspect-ratio:1;overflow:hidden;background:#edf3ef}
+.fcc .fcc-team-photo img{width:100%;height:100%;object-fit:cover;object-position:center top;transition:transform .3s ease}
+.fcc .fcc-team-trigger:hover .fcc-team-photo img{transform:scale(1.035)}
+.fcc .fcc-team-trigger:focus-visible{outline-offset:-4px}
+.fcc .team-body{display:block;padding:17px 12px 23px;background:var(--bg-soft)}
+.fcc .fcc-team-name{display:block;font-size:17px;font-weight:600;line-height:1.4}
+.fcc .team-role{display:block;font-size:12px;font-weight:400;line-height:1.6;color:var(--text-muted);margin-top:3px}
+.fcc .fcc-team-avatar{display:flex;width:100%;height:100%;min-height:230px;align-items:center;justify-content:center;font-size:72px;font-weight:600;color:#799889;background:#edf3ef}
+.fcc.fcc-team-dialog{box-sizing:border-box;width:min(var(--fcc-profile-width,920px),calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:90vh;max-height:90dvh;padding:48px 40px;margin:auto;border:1px solid var(--border-light);border-radius:14px;background:#fff;color:var(--text-main);overflow:auto;box-shadow:0 24px 80px rgba(15,46,36,.22)}
+.fcc.fcc-team-dialog:not([open]){display:none}
+.fcc.fcc-team-dialog::backdrop{background:rgba(15,46,36,.55);backdrop-filter:blur(3px)}
+.fcc .fcc-team-profile-layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:42px;align-items:start}
+.fcc .fcc-team-profile-photo{border-radius:8px;overflow:hidden;aspect-ratio:1;background:#edf3ef}
+.fcc .fcc-team-profile-photo img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.fcc .fcc-team-profile-info h2{font-size:23px;font-weight:600;line-height:1.4;margin:0 28px 4px 0}
+.fcc .fcc-team-profile-role{font-size:13px;color:var(--text-muted);margin:0 0 14px}
+.fcc .fcc-team-bio p{font-size:14px;line-height:1.85;color:var(--text-main);margin:0 0 14px}
+.fcc .fcc-team-contact{margin:24px 0 0;padding:0;font-size:14px}
+.fcc .fcc-team-contact>div{display:flex;align-items:baseline;gap:15px;margin-bottom:18px;line-height:1.7}
+.fcc .fcc-team-contact dt{font-weight:600;min-width:85px;color:var(--primary-dark)}
+.fcc .fcc-team-contact dd{margin:0;min-width:0;overflow-wrap:anywhere;color:var(--text-muted)}
+.fcc .fcc-team-contact a{color:inherit;text-decoration:none}
+.fcc .fcc-team-contact a:hover{color:var(--primary-blue)}
+.fcc .team-social{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.fcc .team-social a{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--primary-blue);border:1px solid var(--border-light);border-radius:7px;background:#f7faf8;transition:background .2s,border-color .2s}
+.fcc .team-social a:hover{background:#edf4ff;border-color:var(--primary-blue)}
+.fcc .team-social svg{width:17px;height:17px;fill:currentColor}
+.fcc .fcc-team-close{position:absolute;right:14px;top:12px;display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;background:#f6f8f7;border:1px solid var(--border-light);border-radius:50%;font-size:24px;line-height:1;color:var(--primary-dark);cursor:pointer}
+.fcc .fcc-team-close:hover{background:#eaf0ec}
+@media(max-width:1024px){.fcc .team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fcc .fcc-team-profile-layout{grid-template-columns:240px minmax(0,1fr);gap:28px}}
+@media(max-width:650px){.fcc .team-grid{grid-template-columns:1fr}.fcc.fcc-team-dialog{padding:42px 22px 28px;width:calc(100vw - 24px);max-width:calc(100vw - 24px)}.fcc .fcc-team-profile-layout{grid-template-columns:1fr;gap:22px}.fcc .fcc-team-profile-photo{max-width:280px;width:100%;margin:0 auto}.fcc .fcc-team-profile-info h2{font-size:21px}.fcc .fcc-team-contact>div{gap:10px}.fcc .fcc-team-heading h2{font-size:21px}}
+.fcc .team-card{border-radius:var(--fcc-team-radius,8px)}
+
+.fcc .fcc-turnstile-wrap{margin:8px 0 20px;max-width:100%;min-width:0}
+.fcc .fcc-turnstile-help{font-size:12px;line-height:1.6;color:var(--text-muted);margin:6px 0 0}
+.fcc .fcc-turnstile-help:empty{display:none}
+.fcc-admin #fcc-spam-protection{margin-top:28px}

@@ -1,0 +1,118 @@
+# Frame Crafts Core
+
+WordPress plugin for Frame Crafts, developed by [IT HOME](https://ithome.com.bd/).
+
+Manage jobs, events, team members, job applications and contact enquiries from WordPress. Seven Elementor Free widgets provide the frontend, including galleries with lightboxes. Elementor Pro is not required.
+
+Current version: **1.1.3**.
+
+## Requirements
+
+- WordPress 6.4 or newer.
+- PHP 8.0 or newer.
+- Elementor Free for Elementor widgets. Backend features and shortcodes also work without Elementor.
+- PHP OpenSSL for encrypted SMTP and Turnstile credentials.
+- PHP ZipArchive to build the installable ZIP.
+
+## Repository layout
+
+```text
+frame-crafts-core/        Installable plugin source
+  assets/                Frontend, admin and editor assets; bundled fonts
+  includes/              Content, forms, widgets, mail and admin features
+  frame-crafts-core.php  Plugin entry point
+  readme.txt             Detailed plugin documentation and changelog
+  uninstall.php          Optional data cleanup
+tools/                   Packaging scripts and development checks
+```
+
+The local `.test-env/` directory and release ZIPs are excluded from Git. Upload only the `frame-crafts-core` plugin folder to WordPress, not this entire repository.
+
+## Installation
+
+1. Build the ZIP using the command below, or obtain one from the repository's Releases when available.
+2. In WordPress, open **Plugins → Add New → Upload Plugin**, select the ZIP and activate it. When updating, replace the existing plugin.
+3. Activate Elementor Free if you want to use its widgets.
+4. Open **Frame Crafts → Settings** and configure the HR and contact notification recipients.
+5. Create your departments, jobs, event categories, events and team members.
+6. Edit a page with Elementor and use the **Frame Crafts** widget category.
+
+## Elementor widgets
+
+| Widget | Purpose |
+| --- | --- |
+| FC Job Listings | Department filters, expandable details and Apply modal |
+| FC Featured Event | Selected event or automatic featured upcoming event |
+| FC Events Grid | Category filters and upcoming, past or all events |
+| FC Event Gallery | Gallery images from events |
+| FC Gallery | Images selected directly from the Media Library |
+| FC Contact Form | Contact submission form |
+| FC Team | Team cards and light profile modals with social links |
+
+Both gallery widgets include image lightboxes with keyboard navigation and mobile controls. Page headers, footers and other static sections can use standard Elementor widgets.
+
+Shortcode alternatives:
+
+```text
+[fcc_jobs]
+[fcc_featured event_id="123"]
+[fcc_events scope="past"]
+[fcc_gallery event_id="123"]
+[fcc_images images="21,22,23"]
+[fcc_contact]
+[fcc_team]
+```
+
+See [the plugin documentation](frame-crafts-core/readme.txt) for fields, shortcode options and styling guidance.
+
+## Notifications and SMTP
+
+In **Frame Crafts → Settings**, set **Contact notification email** and **HR notification email**. These determine who receives submissions. They default to the WordPress administration email when no recipient override has been saved.
+
+In **Frame Crafts → SMTP Settings**, configure your provider's host, port, encryption, authentication and sender details. This is the sending connection, separate from the recipient settings. Enable it only when another plugin is not already managing SMTP. When enabled, it applies to WordPress `wp_mail()` messages.
+
+Contact and application notifications use branded HTML templates with a dashboard button and the submitter's address as Reply-To. Submissions are saved even if a notification fails. Open an inbox entry to inspect its notification status and retry. **Accepted** means the mail transport accepted the message; it does not confirm inbox delivery.
+
+## Cloudflare Turnstile
+
+In **Frame Crafts → Settings → Cloudflare Turnstile**, enter your Site Key and Secret Key, enable verification and save. Configure your website hostname in Cloudflare and clear page caches after changes.
+
+Verification applies to both Contact and Apply forms. Tokens are verified server-side before accepting submissions. Missing, invalid or expired verification is rejected while enabled. Official dummy keys are restricted to local/development environments.
+
+## Data and credentials
+
+- Applications and contact enquiries are private WordPress records.
+- Administrators can configure settings. The **Frame Crafts Manager** role can manage content and submissions, but cannot change SMTP or plugin settings.
+- SMTP passwords and Turnstile secrets are encrypted in WordPress options using WordPress security salts. Re-enter them after changing salts.
+- `FCC_SMTP_PASSWORD` and `FCC_TURNSTILE_SECRET` can instead be defined in a private `wp-config.php`.
+- Never commit real passwords, secret keys, database exports, submissions or production configuration. `.gitignore` excludes common local files, but review staged changes before pushing.
+- Plugin data is retained on uninstall by default. Explicitly enabling the deletion setting changes that behavior; see the plugin documentation.
+
+## Build an installable ZIP
+
+From the repository root:
+
+```sh
+php tools/package.php
+```
+
+The current packaging script creates `frame-crafts-core-1.1.3.zip` containing only the plugin folder. It excludes development tools, local WordPress files and test data. Update the plugin header, `FCC_VERSION`, stable tag, changelog and package filename together for a new release. Generated ZIPs are ignored by Git and can be attached to GitHub Releases.
+
+The committed CSS and JavaScript are the distributable assets; no npm build is needed. `tools/build-css.cjs` is a legacy reference-import script with a local source path. Do not run it for releases: it would overwrite later stylesheet additions.
+
+## Development checks
+
+Checks in `tools/` use an isolated WordPress installation with WP-CLI. They are not a one-command test environment bootstrap. Some depend on seeded content, test users, an outgoing-mail interceptor, a localhost SMTP sink, or local HTML references. Never run the seed or submission checks on a production site.
+
+- `integration-test.php`: form validation, private records, retry behavior and frontend rendering.
+- `admin-smtp-team-test.php`: admin access, menu routing, SMTP and team behavior.
+- `turnstile-test.php`: mocked server-side verification and settings checks.
+- `turnstile-live-test.php`: calls Cloudflare using public dummy credentials only.
+- `export-turnstile-dom.php` and `turnstile-dom-test.cjs`: exported form markup and frontend lifecycle checks; require local `jsdom` under `.test-env/dom-tests/`.
+- `email-template-test.php`: notification markup, escaping, links and headers; requires intercepted mail.
+
+Use PHP linting and JavaScript syntax checks for changed files before packaging. Test installation and relevant behavior on a disposable WordPress site before publishing a release.
+
+## License
+
+[GPL-2.0-or-later](frame-crafts-core/LICENSE.txt). Bundled Poppins fonts use the [SIL Open Font License](frame-crafts-core/assets/fonts/OFL.txt).

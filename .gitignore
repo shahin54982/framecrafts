@@ -1,0 +1,46 @@
+# Disposable WordPress installation, databases, test mail and local dependencies
+/.test-env/
+node_modules/
+
+# Installable packages and generated build output (publish ZIPs as Releases)
+*.zip
+/dist/
+/build/
+/coverage/
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+wp-config.php
+wp-config-*.php
+*.pem
+*.key
+*.p12
+*.pfx
+auth.json
+.npmrc
+
+# Database exports and runtime files
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.pid
+*.cache
+
+# Local editor/agent state and OS files
+/.idea/
+/.vscode/
+/.agents/
+/.codex/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+*~
