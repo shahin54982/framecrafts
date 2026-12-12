@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Frame Crafts Core
  * Description: Frame Crafts jobs, events, Elementor widgets, applications and contact inbox.
- * Version: 1.4.0
+ * Version: 1.4.1
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Author: IT HOME
@@ -11,7 +11,7 @@
  * License: GPL-2.0-or-later
  */
 if (!defined('ABSPATH')) { exit; }
-define('FCC_VERSION', '1.4.0');
+define('FCC_VERSION', '1.4.1');
 define('FCC_PATH', plugin_dir_path(__FILE__));
 define('FCC_URL', plugin_dir_url(__FILE__));
 require_once FCC_PATH . 'includes/content.php';

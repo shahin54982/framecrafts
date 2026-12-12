@@ -65,7 +65,9 @@ class FCC_Widget extends \Elementor\Widget_Base {
         $this->add_responsive_control('content_width', ['label' => 'Content width', 'type' => \Elementor\Controls_Manager::SLIDER, 'size_units' => ['px', '%'], 'range' => ['px' => ['min' => 280, 'max' => 1600], '%' => ['min' => 20, 'max' => 100]], 'selectors' => ['{{WRAPPER}} .fcc .job-list, {{WRAPPER}} .fcc .event-grid, {{WRAPPER}} .fcc .gallery-grid, {{WRAPPER}} .fcc .team-grid' => 'max-width: {{SIZE}}{{UNIT}}; margin-left:auto; margin-right:auto;']]);
         $this->add_responsive_control('gap', ['label' => 'Card gap', 'type' => \Elementor\Controls_Manager::SLIDER, 'range' => ['px' => ['min' => 0, 'max' => 100]], 'selectors' => ['{{WRAPPER}} .fcc .job-list, {{WRAPPER}} .fcc .event-grid, {{WRAPPER}} .fcc .gallery-grid, {{WRAPPER}} .fcc .team-grid' => 'gap: {{SIZE}}{{UNIT}};']]);
         if (in_array($this->kind, ['featured', 'events', 'gallery', 'images', 'team'], true)) {
-            $this->add_responsive_control('columns', ['label' => 'Columns', 'type' => \Elementor\Controls_Manager::SELECT, 'options' => ['' => 'Default', '1' => '1', '2' => '2', '3' => '3', '4' => '4'], 'selectors' => ['{{WRAPPER}} .fcc .event-grid, {{WRAPPER}} .fcc .gallery-grid, {{WRAPPER}} .fcc .team-grid' => 'grid-template-columns: repeat({{VALUE}}, minmax(0, 1fr));']]);
+            $column_options = ['' => 'Default', '1' => '1', '2' => '2', '3' => '3', '4' => '4'];
+            if ($this->kind === 'team') { $column_options += ['5' => '5', '6' => '6']; }
+            $this->add_responsive_control('columns', ['label' => 'Columns', 'type' => \Elementor\Controls_Manager::SELECT, 'options' => $column_options, 'selectors' => ['{{WRAPPER}} .fcc .event-grid, {{WRAPPER}} .fcc .gallery-grid, {{WRAPPER}} .fcc .team-grid' => 'grid-template-columns: repeat({{VALUE}}, minmax(0, 1fr));']]);
         }
         if (in_array($this->kind, ['gallery', 'images'], true)) {
             $this->add_responsive_control('image_height', ['label' => 'Image height', 'type' => \Elementor\Controls_Manager::SLIDER, 'range' => ['px' => ['min' => 80, 'max' => 800]], 'selectors' => ['{{WRAPPER}} .fcc .gallery-item' => 'height: {{SIZE}}px;']]);

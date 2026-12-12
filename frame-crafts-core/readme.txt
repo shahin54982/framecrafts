@@ -3,7 +3,7 @@ Contributors: framecrafts
 Tags: elementor, jobs, events, gallery, team
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,8 @@ Use an Elementor outer container around 1352px wide and normal page spacing. Hea
 Avoid applying transforms or motion effects to a jobs widget's ancestors because fixed-position dialogs can become relative to transformed containers.
 
 == Changelog ==
+= 1.4.1 =
+Expanded FC Team's responsive Columns selector to 1–6 columns, selectable independently for desktop, tablet and mobile. Default layout remains four columns.
 = 1.4.0 =
 Added authenticated Send Email panels to Applications and Contact Inbox, configured SMTP delivery, branded messages, private paginated history, sender/recipient/status tracking, nonce/capability checks, duplicate-send protection, draft preservation, contact Replied tracking, and privacy/deletion integration.
 = 1.3.0 =
