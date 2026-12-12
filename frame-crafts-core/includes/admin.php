@@ -98,11 +98,17 @@ function fcc_entry_box($post) {
         else { echo esc_html($value); }
         echo '</td></tr>';
     }
+    if (fcc_meta($post->ID, 'cv_filename')) {
+        echo '<tr><th>Uploaded CV</th><td><a class="button" href="' . esc_url(fcc_cv_download_url($post->ID)) . '">Download PDF CV</a> ' . esc_html(fcc_meta($post->ID, 'cv_filename')) . ' (' . esc_html(size_format((int) fcc_meta($post->ID, 'cv_size'))) . ')</td></tr>';
+    }
+    if ($post->post_type === 'fcc_application') {
+        echo '<tr><th>Applicant confirmation</th><td>' . esc_html(fcc_meta($post->ID, 'confirmation_status', 'Not sent')) . ' — ' . esc_html(fcc_meta($post->ID, 'confirmation_attempt')) . '<p>' . esc_html(fcc_meta($post->ID, 'confirmation_error')) . '</p><label><input type="checkbox" name="fcc_retry_confirmation" value="1"> Send confirmation again when updating</label><p>Enable applicant confirmations in Settings before retrying.</p></td></tr>';
+    }
     echo '<tr><th>Received</th><td>' . esc_html(get_the_date('Y-m-d H:i', $post)) . '</td></tr><tr><th><label for="fcc-entry-status">Status</label></th><td><select id="fcc-entry-status" name="fcc_entry_status">';
     foreach (fcc_entry_statuses($post->post_type) as $key => $label) { echo '<option value="' . esc_attr($key) . '" ' . selected(fcc_meta($post->ID, 'entry_status', 'new'), $key, false) . '>' . esc_html($label) . '</option>'; }
     echo '</select></td></tr><tr><th><label for="fcc-notes">Internal notes</label></th><td><textarea id="fcc-notes" class="large-text" rows="5" name="fcc_internal_notes">' . esc_textarea(fcc_meta($post->ID, 'internal_notes')) . '</textarea></td></tr>';
     echo '<tr><th>Email notification</th><td>' . esc_html(fcc_meta($post->ID, 'email_status', 'pending')) . ' — ' . esc_html(fcc_meta($post->ID, 'email_attempt'));
-    echo '<p>' . esc_html(fcc_meta($post->ID, 'email_error')) . '</p><p>“Accepted” means the mail transport accepted the message; it does not confirm delivery to the recipient.</p><label><input type="checkbox" name="fcc_retry_email" value="1"> Send notification again when updating</label></td></tr></table><p>Use Update to save status and internal notes. Applicant data is read-only. Contact replies are sent using your email client; “Replied” is a tracking status.</p>';
+    echo '<p>' . esc_html(fcc_meta($post->ID, 'email_error')) . '</p><p>“Accepted” means the mail transport accepted the message; it does not confirm delivery to the recipient.</p><label><input type="checkbox" name="fcc_retry_email" value="1"> Send notification again when updating</label></td></tr></table><p>Use Update to save status and internal notes. Use the Send Email panel below to write to this person. Accepted contact replies set the enquiry status to Replied; application workflow status is not changed.</p>';
 }
 add_action('save_post', function ($id, $post) {
     if (!in_array($post->post_type, ['fcc_application', 'fcc_enquiry'], true) || wp_is_post_revision($id) || (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)) { return; }
@@ -112,6 +118,7 @@ add_action('save_post', function ($id, $post) {
     $notes = isset($_POST['fcc_internal_notes']) && is_string($_POST['fcc_internal_notes']) ? sanitize_textarea_field(wp_unslash($_POST['fcc_internal_notes'])) : '';
     update_post_meta($id, '_fcc_internal_notes', $notes);
     if (!empty($_POST['fcc_retry_email'])) { fcc_notify($id); }
+    if ($post->post_type === 'fcc_application' && !empty($_POST['fcc_retry_confirmation'])) { fcc_confirm_application($id, true); }
 }, 20, 2);
 foreach (['fcc_application', 'fcc_enquiry'] as $type) {
     add_filter('manage_' . $type . '_posts_columns', function ($columns) use ($type) {
@@ -168,7 +175,7 @@ add_action('admin_post_fcc_export', function () {
     foreach (['s', 'm', 'post_status'] as $key) {
         if (isset($_GET[$key]) && is_scalar($_GET[$key])) { $value = sanitize_text_field(wp_unslash($_GET[$key])); if ($key !== 'post_status' || in_array($value, ['private', 'trash'], true)) { $args[$key] = $value; } }
     }
-    $keys = $type === 'fcc_application' ? ['name', 'email', 'phone', 'job_title', 'cv', 'note', 'entry_status', 'internal_notes', 'email_status'] : ['name', 'email', 'subject', 'message', 'entry_status', 'internal_notes', 'email_status'];
+    $keys = $type === 'fcc_application' ? ['name', 'email', 'phone', 'job_title', 'cv', 'cv_filename', 'note', 'entry_status', 'internal_notes', 'email_status', 'confirmation_status'] : ['name', 'email', 'subject', 'message', 'entry_status', 'internal_notes', 'email_status'];
     nocache_headers(); header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="frame-crafts-' . $type . '-' . gmdate('Y-m-d') . '.csv"');
     $out = fopen('php://output', 'w'); fprintf($out, "\xEF\xBB\xBF"); fputcsv($out, array_merge(['ID', 'Received'], $keys));
     do {
@@ -191,12 +198,14 @@ function fcc_sanitize_settings($input) {
         if (is_email($value) || ($key === 'sender_email' && !$value)) { $result[$key] = $value; }
         else { add_settings_error('fcc_settings', $key, 'Please enter a valid ' . str_replace('_', ' ', $key) . '.'); }
     }
-    foreach (['sender_name', 'hr_subject', 'contact_subject', 'application_success', 'contact_success'] as $key) {
+    foreach (['sender_name', 'hr_subject', 'contact_subject', 'application_success', 'contact_success', 'confirmation_subject'] as $key) {
         $value = isset($input[$key]) && is_string($input[$key]) ? sanitize_text_field($input[$key]) : '';
         $result[$key] = $value ?: $old[$key];
     }
     $result['retention_days'] = isset($input['retention_days']) && is_scalar($input['retention_days']) ? min(36500, absint($input['retention_days'])) : 0;
     $result['delete_on_uninstall'] = empty($input['delete_on_uninstall']) ? 0 : 1;
+    $result['application_confirmation'] = empty($input['application_confirmation']) ? 0 : 1;
+    $result['confirmation_message'] = isset($input['confirmation_message']) && is_string($input['confirmation_message']) && trim($input['confirmation_message']) !== '' ? sanitize_textarea_field($input['confirmation_message']) : $old['confirmation_message'];
     return $result;
 }
 function fcc_settings_page() {
@@ -206,15 +215,18 @@ function fcc_settings_page() {
     echo '<form action="options.php" method="post">'; settings_fields('fcc_settings_group');
     $groups = [
         'Notifications' => ['hr_email' => 'HR notification email', 'contact_email' => 'Contact notification email', 'sender_name' => 'Sender name', 'sender_email' => 'Sender email (optional)', 'hr_subject' => 'Application email subject', 'contact_subject' => 'Contact email subject'],
+        'Applicant confirmations' => ['confirmation_subject' => 'Confirmation email subject', 'confirmation_message' => 'Confirmation email message'],
         'Confirmation messages' => ['application_success' => 'Application success message', 'contact_success' => 'Contact success message'],
         'Data & privacy' => ['retention_days' => 'Submission retention (days)'],
     ];
     foreach ($groups as $title => $fields) {
         echo '<section class="fcc-panel fcc-settings-card"><div class="fcc-panel-heading"><h2>' . esc_html($title) . '</h2></div><table class="form-table"><tbody>';
         foreach ($fields as $key => $label) {
+        if ($key === 'confirmation_message') { echo '<tr><th><label for="fcc-setting-confirmation_message">' . esc_html($label) . '</label></th><td><textarea class="large-text" rows="4" id="fcc-setting-confirmation_message" name="fcc_settings[confirmation_message]">' . esc_textarea($settings[$key]) . '</textarea></td></tr>'; continue; }
         $type = str_ends_with($key, '_email') ? 'email' : ($key === 'retention_days' ? 'number' : 'text');
         echo '<tr><th><label for="fcc-setting-' . esc_attr($key) . '">' . esc_html($label) . '</label></th><td><input class="large-text" type="' . esc_attr($type) . '" id="fcc-setting-' . esc_attr($key) . '" name="fcc_settings[' . esc_attr($key) . ']" value="' . esc_attr($settings[$key]) . '" ' . ($type === 'number' ? 'min="0" max="36500"' : '') . '></td></tr>';
         }
+        if ($title === 'Applicant confirmations') { echo '<tr><th>Send confirmation</th><td><label><input type="checkbox" name="fcc_settings[application_confirmation]" value="1" ' . checked($settings['application_confirmation'], 1, false) . '> Email applicants after their application is saved</label><p class="description">Placeholders: {name}, {job}, {reference}. Uses your configured SMTP connection. Delivery failures are shown on the application and do not discard it.</p></td></tr>'; }
         if ($title === 'Data & privacy') { echo '<tr><th>On plugin deletion</th><td><label><input type="checkbox" name="fcc_settings[delete_on_uninstall]" value="1" ' . checked($settings['delete_on_uninstall'], 1, false) . '> Permanently delete plugin content, submissions and settings when deleting the plugin</label></td></tr>'; }
         echo '</tbody></table>';
         if ($title === 'Notifications') { echo '<p class="description">Email subject placeholders: <code>{job}</code>, <code>{subject}</code>, <code>{name}</code>. Configure your connection in <a href="' . esc_url(admin_url('admin.php?page=fcc-smtp')) . '">SMTP Settings</a>. Its From details take priority when enabled.</p>'; }
@@ -234,7 +246,7 @@ add_action('admin_enqueue_scripts', function () {
     }
 });
 add_filter('wp_insert_post_data', function ($data) {
-    if (in_array($data['post_type'], ['fcc_application', 'fcc_enquiry'], true) && $data['post_status'] !== 'trash') { $data['post_status'] = 'private'; }
+    if (in_array($data['post_type'], ['fcc_application', 'fcc_enquiry', 'fcc_outgoing'], true) && $data['post_status'] !== 'trash') { $data['post_status'] = 'private'; }
     return $data;
 });
 add_filter('posts_search', function ($search, $query) {

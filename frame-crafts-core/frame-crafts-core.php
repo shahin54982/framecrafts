@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Frame Crafts Core
  * Description: Frame Crafts jobs, events, Elementor widgets, applications and contact inbox.
- * Version: 1.1.3
+ * Version: 1.4.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Author: IT HOME
@@ -11,13 +11,15 @@
  * License: GPL-2.0-or-later
  */
 if (!defined('ABSPATH')) { exit; }
-define('FCC_VERSION', '1.1.3');
+define('FCC_VERSION', '1.4.0');
 define('FCC_PATH', plugin_dir_path(__FILE__));
 define('FCC_URL', plugin_dir_url(__FILE__));
 require_once FCC_PATH . 'includes/content.php';
 require_once FCC_PATH . 'includes/email.php';
 require_once FCC_PATH . 'includes/forms.php';
 require_once FCC_PATH . 'includes/smtp.php';
+require_once FCC_PATH . 'includes/applications.php';
+require_once FCC_PATH . 'includes/outgoing.php';
 require_once FCC_PATH . 'includes/turnstile.php';
 require_once FCC_PATH . 'includes/admin.php';
 require_once FCC_PATH . 'includes/render.php';
@@ -62,6 +64,8 @@ function fcc_settings() {
         'hr_email' => get_option('admin_email'), 'contact_email' => get_option('admin_email'),
         'sender_name' => get_bloginfo('name'), 'sender_email' => '',
         'hr_subject' => 'New application: {job}', 'contact_subject' => 'New enquiry: {subject}',
+        'application_confirmation' => 1, 'confirmation_subject' => 'Application received: {job}',
+        'confirmation_message' => 'Thank you, {name}. We have received your application for {job}. Our HR team will review it and contact you if your profile matches the role.',
         'application_success' => 'Thank you! Your application has been received. Our HR team will contact you soon.',
         'contact_success' => 'Thank you for contacting Frame Crafts! We will get back to you shortly.',
         'retention_days' => 0, 'delete_on_uninstall' => 0,

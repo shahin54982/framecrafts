@@ -9,18 +9,22 @@ function fcc_icon($name) {
     ];
     return '<svg class="fcc-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . ($paths[$name] ?? '') . '</svg>';
 }
+function fcc_event_matches_scope($id, $scope = 'upcoming', $now = null) {
+    $start = fcc_event_timestamp($id);
+    if (!$start) { return false; }
+    $end = max($start, fcc_event_timestamp($id, true));
+    $now = $now ?? time();
+    return $scope === 'all' || ($scope === 'past' ? $end < $now : $end >= $now);
+}
 function fcc_query($kind, $settings = []) {
     $args = ['post_type' => $kind === 'jobs' ? 'fcc_job' : 'fcc_event', 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => ['menu_order' => 'ASC', 'title' => 'ASC']];
     $tax = $kind === 'jobs' ? 'fcc_department' : 'fcc_event_category';
     if (!empty($settings['category'])) { $args['tax_query'] = [['taxonomy' => $tax, 'field' => 'term_id', 'terms' => absint($settings['category'])]]; }
     $posts = get_posts($args);
-    if ($kind === 'jobs') { $posts = array_filter($posts, function ($post) { return fcc_job_open($post->ID); }); }
-    else {
+    if ($kind !== 'jobs') {
         $now = time(); $scope = $settings['scope'] ?? 'upcoming';
         $posts = array_filter($posts, function ($post) use ($scope, $now) {
-            if (!fcc_event_timestamp($post->ID)) { return false; }
-            $end = max(fcc_event_timestamp($post->ID), fcc_event_timestamp($post->ID, true));
-            return $scope === 'all' || ($scope === 'past' ? $end < $now : $end >= $now);
+            return fcc_event_matches_scope($post->ID, $scope, $now);
         });
         usort($posts, function ($a, $b) use ($scope) {
             $order = fcc_event_timestamp($a->ID) <=> fcc_event_timestamp($b->ID);
@@ -68,7 +72,7 @@ function fcc_lines($text) {
 }
 function fcc_render_jobs($settings, $uid) {
     $jobs = fcc_query('jobs', $settings);
-    if (!$jobs) { echo '<p class="fcc-empty">' . esc_html($settings['empty_text'] ?? 'There are no open positions at the moment. Please check back soon.') . '</p>'; return; }
+    if (!$jobs) { echo '<p class="fcc-empty">' . esc_html($settings['empty_text'] ?? 'There are no positions listed at the moment. Please check back soon.') . '</p>'; return; }
     if (($settings['show_filters'] ?? 'yes') === 'yes') { fcc_filters($jobs, 'fcc_department', $settings['all_label'] ?? 'All Positions'); }
     echo '<div class="job-list">';
     foreach ($jobs as $job) {
@@ -79,13 +83,33 @@ function fcc_render_jobs($settings, $uid) {
             if (fcc_meta($job->ID, $key)) { $meta[] = '<span>' . fcc_icon($icon) . ' ' . esc_html(fcc_meta($job->ID, $key)) . '</span>'; }
         }
         echo implode(' <span aria-hidden="true">·</span> ', $meta);
-        echo '</p></div><div class="job-actions"><button type="button" class="btn-outline" data-fcc-details aria-expanded="false" aria-controls="' . esc_attr($details) . '" data-open-label="' . esc_attr($settings['details_label'] ?? 'View Details') . '" data-close-label="' . esc_attr($settings['hide_label'] ?? 'Hide Details') . '">' . esc_html($settings['details_label'] ?? 'View Details') . '</button><button type="button" class="btn btn-primary" data-fcc-apply="' . (int) $job->ID . '">' . esc_html($settings['apply_label'] ?? 'Apply') . '</button></div></div><div class="job-details" id="' . esc_attr($details) . '" hidden><div class="job-details-grid"><div><h4>Key Responsibilities</h4>';
+        echo '</p>';
+        $salary = fcc_meta($job->ID, 'salary');
+        if (fcc_meta($job->ID, 'salary_negotiable') === '1') { $salary = $salary ? $salary . ' (Negotiable)' : 'Negotiable'; }
+        $extra = [];
+        if ($salary) { $extra[] = '<span><strong>Salary:</strong> ' . esc_html($salary) . '</span>'; }
+        if (fcc_meta($job->ID, 'vacancies')) { $extra[] = '<span><strong>Vacancies:</strong> ' . esc_html(fcc_meta($job->ID, 'vacancies')) . '</span>'; }
+        $deadline = fcc_meta($job->ID, 'deadline');
+        if ($deadline && fcc_valid_date($deadline)) { $extra[] = '<span><strong>Deadline:</strong> ' . esc_html(wp_date(get_option('date_format'), (new DateTimeImmutable($deadline, wp_timezone()))->getTimestamp(), wp_timezone())) . '</span>'; }
+        $extra[] = '<span class="fcc-job-status ' . (fcc_job_open($job->ID) ? 'is-open' : 'is-closed') . '">' . (fcc_job_open($job->ID) ? 'Open' : 'Closed') . '</span>';
+        echo '<div class="fcc-job-extra">' . implode('', $extra) . '</div></div><div class="job-actions"><button type="button" class="btn-outline" data-fcc-details aria-expanded="false" aria-controls="' . esc_attr($details) . '" data-open-label="' . esc_attr($settings['details_label'] ?? 'View Details') . '" data-close-label="' . esc_attr($settings['hide_label'] ?? 'Hide Details') . '">' . esc_html($settings['details_label'] ?? 'View Details') . '</button>';
+        if (fcc_job_open($job->ID)) {
+            echo '<button type="button" class="btn btn-primary" data-fcc-apply="' . (int) $job->ID . '">' . esc_html($settings['apply_label'] ?? 'Apply') . '</button>';
+        } else {
+            echo '<button type="button" class="btn fcc-job-closed" disabled aria-disabled="true">' . esc_html($settings['closed_label'] ?? 'Closed') . '</button>';
+        }
+        echo '</div></div><div class="job-details" id="' . esc_attr($details) . '" hidden><div class="job-details-grid"><div><h4>Key Responsibilities</h4>';
         fcc_lines(fcc_meta($job->ID, 'responsibilities'));
         echo '</div><div><h4>Requirements</h4>'; fcc_lines(fcc_meta($job->ID, 'requirements'));
-        echo '</div></div></div></article>';
+        echo '</div></div>';
+        if (trim(fcc_meta($job->ID, 'benefits')) !== '') { echo '<div class="fcc-job-benefits"><h4>Benefits</h4>'; fcc_lines(fcc_meta($job->ID, 'benefits')); echo '</div>'; }
+        echo '</div></article>';
     }
-    echo '</div><div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="' . esc_attr($uid) . '-modal-title" hidden><div class="modal-box" tabindex="-1"><button type="button" class="modal-close" data-fcc-close aria-label="Close application form">×</button><div class="modal-header"><span class="section-tag">' . esc_html($settings['modal_tag'] ?? 'Apply Now') . '</span><h2 id="' . esc_attr($uid) . '-modal-title">' . esc_html($settings['modal_title'] ?? 'Submit Your Application') . '</h2><p>' . esc_html($settings['modal_description'] ?? 'Fill out the form below and our HR team will reach out.') . '</p></div>';
-    fcc_render_form('application', $jobs, $uid, $settings);
+    echo '</div>';
+    $open_jobs = array_values(array_filter($jobs, function ($job) { return fcc_job_open($job->ID); }));
+    if (!$open_jobs) { return; }
+    echo '<div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="' . esc_attr($uid) . '-modal-title" hidden><div class="modal-box" tabindex="-1"><button type="button" class="modal-close" data-fcc-close aria-label="Close application form">×</button><div class="modal-header"><span class="section-tag">' . esc_html($settings['modal_tag'] ?? 'Apply Now') . '</span><h2 id="' . esc_attr($uid) . '-modal-title">' . esc_html($settings['modal_title'] ?? 'Submit Your Application') . '</h2><p>' . esc_html($settings['modal_description'] ?? 'Fill out the form below and our HR team will reach out.') . '</p></div>';
+    fcc_render_form('application', $open_jobs, $uid, $settings);
     echo '</div></div>';
 }
 function fcc_form_field($uid, $key, $label, $type, $placeholder, $required = true, $max = 200) {
@@ -98,7 +122,7 @@ function fcc_form_field($uid, $key, $label, $type, $placeholder, $required = tru
 }
 function fcc_render_form($kind, $jobs, $uid, $settings) {
     $application = $kind === 'application';
-    echo '<form class="fcc-form ' . ($application ? 'emp-form' : 'contact-form') . '" data-fcc-form="' . esc_attr($kind) . '"><input type="hidden" name="kind" value="' . esc_attr($kind) . '"><div class="fcc-honeypot" aria-hidden="true"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>';
+    echo '<form class="fcc-form ' . ($application ? 'emp-form' : 'contact-form') . '"' . ($application ? ' enctype="multipart/form-data"' : '') . ' data-fcc-form="' . esc_attr($kind) . '"><input type="hidden" name="kind" value="' . esc_attr($kind) . '"><div class="fcc-honeypot" aria-hidden="true"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>';
     if ($application) { echo '<div class="emp-form-grid">'; }
     fcc_form_field($uid, 'name', $application ? 'Full Name' : 'Name', 'text', 'Your full name');
     fcc_form_field($uid, 'email', $application ? 'Email Address' : 'Email', 'email', 'you@example.com', true, 254);
@@ -107,7 +131,8 @@ function fcc_render_form($kind, $jobs, $uid, $settings) {
         echo '<div class="form-group"><label for="' . esc_attr($uid) . '-position">Position</label><select name="job_id" id="' . esc_attr($uid) . '-position" required><option value="">Select a position</option>';
         foreach ($jobs as $job) { echo '<option value="' . (int) $job->ID . '">' . esc_html($job->post_title) . '</option>'; }
         echo '</select></div></div>';
-        fcc_form_field($uid, 'cv', 'CV / Portfolio Link (Google Drive, LinkedIn, etc.)', 'url', 'https://...', true, 2000);
+        fcc_form_field($uid, 'cv', 'CV / Portfolio Link (or upload a PDF below)', 'url', 'https://...', false, 2000);
+        echo '<div class="form-group"><label for="' . esc_attr($uid) . '-cv-file">Upload CV (PDF)</label><input type="file" name="cv_file" id="' . esc_attr($uid) . '-cv-file" accept="application/pdf,.pdf" aria-describedby="' . esc_attr($uid) . '-cv-help"><p class="fcc-file-help" id="' . esc_attr($uid) . '-cv-help">Provide a CV link or upload a PDF (maximum 2 MB). Uploaded files are accessible only to authorised staff.</p></div>';
         fcc_form_field($uid, 'note', 'Brief Cover Note', 'textarea', 'Tell us briefly about your relevant experience...', false, 10000);
     } else {
         fcc_form_field($uid, 'subject', 'Subject', 'text', 'How can we help?', true, 250);
@@ -136,10 +161,31 @@ function fcc_event_meta($id, $featured = false) {
 }
 function fcc_render_featured($settings) {
     $id = absint($settings['event_id'] ?? 0);
-    if (!$id) {
-        foreach (fcc_query('events', ['scope' => 'upcoming']) as $post) { if (fcc_meta($post->ID, 'featured') === '1') { $id = $post->ID; break; } }
+    $scope = in_array($settings['scope'] ?? '', ['upcoming', 'past', 'all'], true) ? $settings['scope'] : 'upcoming';
+    $posts = $id ? [get_post($id)] : fcc_query('events', ['scope' => $scope]);
+    $posts = array_values(array_filter($posts, function ($post) use ($scope, $settings) {
+        return $post && $post->post_type === 'fcc_event' && $post->post_status === 'publish' && fcc_event_matches_scope($post->ID, $scope)
+            && (($settings['featured_only'] ?? '') !== 'yes' || fcc_meta($post->ID, 'featured') === '1');
+    }));
+    if (!$posts) { echo '<p class="fcc-empty">' . esc_html($settings['empty_text'] ?? 'No featured event is currently scheduled.') . '</p>'; return; }
+    if ($scope === 'past') { fcc_render_event_images($posts, $settings); return; }
+    $limit = absint($settings['limit'] ?? 0);
+    if ($limit) { $posts = array_slice($posts, 0, $limit); }
+    $count = count($posts); $interval = max(3, min(30, (int) ($settings['slide_interval'] ?? 5)));
+    echo '<section class="fcc-event-slider" data-fcc-slider data-autoplay="' . (($settings['autoplay'] ?? 'yes') === 'yes' ? 'yes' : 'no') . '" data-interval="' . $interval . '" aria-label="Events" aria-roledescription="carousel" tabindex="0"><div class="fcc-slides">';
+    foreach ($posts as $index => $post) {
+        echo '<div data-fcc-slide role="group" aria-roledescription="slide" aria-label="' . esc_attr(($index + 1) . ' of ' . $count) . '"' . ($index ? ' hidden' : '') . '>';
+        fcc_render_featured_card($post->ID, $settings); echo '</div>';
     }
-    if (!$id || get_post_type($id) !== 'fcc_event' || get_post_status($id) !== 'publish' || !fcc_event_timestamp($id)) { echo '<p class="fcc-empty">' . esc_html($settings['empty_text'] ?? 'No featured event is currently scheduled.') . '</p>'; return; }
+    echo '</div>';
+    if ($count > 1) {
+        echo '<div class="fcc-slider-controls"><button type="button" data-fcc-slide-prev aria-label="Previous event">&#8249;</button><div class="fcc-slider-dots" role="group" aria-label="Choose event">';
+        foreach ($posts as $index => $post) { echo '<button type="button" data-fcc-slide-to="' . $index . '" aria-label="' . esc_attr('Show event ' . ($index + 1) . ': ' . $post->post_title) . '" aria-current="' . ($index ? 'false' : 'true') . '"></button>'; }
+        echo '</div><button type="button" data-fcc-slide-next aria-label="Next event">&#8250;</button><button type="button" class="fcc-slider-play" data-fcc-slide-play aria-label="Pause automatic slides">Pause</button></div><span class="screen-reader-text" data-fcc-slide-status aria-live="polite" aria-atomic="true"></span>';
+    }
+    echo '</section>';
+}
+function fcc_render_featured_card($id, $settings) {
     echo '<article class="featured-event"><div class="featured-event-media">' . get_the_post_thumbnail($id, 'large', ['loading' => 'lazy']) . '</div><div class="featured-event-body"><span class="section-tag">' . esc_html($settings['featured_label'] ?? 'Featured Event') . '</span><h3>' . esc_html(get_the_title($id)) . '</h3><p>' . nl2br(esc_html(fcc_meta($id, 'description'))) . '</p>';
     fcc_event_meta($id, true); echo '</div></article>';
 }
@@ -157,16 +203,29 @@ function fcc_render_events($settings) {
 }
 function fcc_render_gallery($settings) {
     $id = absint($settings['event_id'] ?? 0);
-    $posts = $id ? [get_post($id)] : fcc_query('events', ['scope' => 'past']);
+    $scope = in_array($settings['scope'] ?? '', ['upcoming', 'past', 'all'], true) ? $settings['scope'] : 'past';
+    $query = ['scope' => $scope, 'category' => $settings['category'] ?? ''];
+    $posts = $id ? [get_post($id)] : fcc_query('events', $query);
+    $posts = array_values(array_filter($posts, function ($post) use ($scope) { return $post && $post->post_type === 'fcc_event' && $post->post_status === 'publish' && fcc_event_matches_scope($post->ID, $scope); }));
+    fcc_render_event_images($posts, $settings);
+}
+function fcc_render_event_images($posts, $settings) {
     $images = [];
+    $sources = [];
     foreach ($posts as $post) {
         if (!$post || $post->post_type !== 'fcc_event' || $post->post_status !== 'publish') { continue; }
-        $images = array_merge($images, array_filter(array_map('absint', explode(',', fcc_meta($post->ID, 'gallery')))));
+        $event_images = array_filter(array_map('absint', explode(',', fcc_meta($post->ID, 'gallery'))), 'wp_attachment_is_image');
+        if (!$event_images && wp_attachment_is_image(get_post_thumbnail_id($post->ID))) { $event_images = [get_post_thumbnail_id($post->ID)]; }
+        foreach ($event_images as $image) {
+            $images[$image] = $image;
+            $sources[$image] = array_unique(array_merge($sources[$image] ?? [], array_filter(explode(' ', fcc_categories($post->ID, 'fcc_event_category')))));
+        }
     }
-    $images = array_unique($images); $limit = absint($settings['limit'] ?? 3); if ($limit) { $images = array_slice($images, 0, $limit); }
+    $limit = absint($settings['limit'] ?? 0); if ($limit) { $images = array_slice($images, 0, $limit); }
     if (!$images) { echo '<p class="fcc-empty">' . esc_html($settings['empty_text'] ?? 'Event highlights will appear here.') . '</p>'; return; }
+    if (($settings['show_filters'] ?? 'yes') === 'yes') { fcc_filters($posts, 'fcc_event_category', $settings['all_label'] ?? 'All Past Events'); }
     echo '<div class="gallery-grid">';
-    foreach ($images as $image) { if (wp_attachment_is_image($image)) { fcc_gallery_image($image, $settings); } }
+    foreach ($images as $image) { fcc_gallery_image($image, $settings, implode(' ', $sources[$image])); }
     echo '</div>';
 }
 function fcc_render_images($settings) {
@@ -179,10 +238,10 @@ function fcc_render_images($settings) {
     foreach ($ids as $id) { fcc_gallery_image($id, $settings); }
     echo '</div>';
 }
-function fcc_gallery_image($id, $settings) {
+function fcc_gallery_image($id, $settings, $categories = null) {
     $image = wp_get_attachment_image($id, 'large', false, ['loading' => 'lazy']);
     if (!$image) { return; }
-    echo '<div class="gallery-item">';
+    echo '<div class="gallery-item"' . ($categories !== null ? ' data-fcc-card data-fcc-categories="' . esc_attr($categories) . '"' : '') . '>';
     $lightbox = ($settings['lightbox'] ?? 'yes') === 'yes';
     $url = wp_get_attachment_image_url($id, 'full');
     if ($lightbox && $url) {

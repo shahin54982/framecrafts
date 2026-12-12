@@ -1,6 +1,10 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
 
+function fcc_outgoing_email($message) {
+    return '<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f2f6f4;color:#13372b;font-family:Arial,Helvetica,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fff;border:1px solid #dfe9e4;border-radius:14px;overflow:hidden;"><tr><td style="padding:28px 24px;background:#103c2e;color:#fff;font-size:24px;font-weight:bold;">Frame Crafts.</td></tr><tr><td style="padding:28px 24px;font-size:15px;line-height:26px;overflow-wrap:anywhere;">' . nl2br(esc_html($message)) . '</td></tr><tr><td style="padding:18px 24px;border-top:1px solid #e6eeeb;color:#657b73;font-size:12px;line-height:20px;">Reply to this email to continue the conversation.<br><a href="' . esc_url(home_url('/')) . '" style="color:#26724e;">Frame Crafts</a></td></tr></table></td></tr></table></body></html>';
+}
+
 /** Self-contained table layout and inline styles for mail clients, without remote assets. */
 function fcc_notification_email($id) {
     $application = get_post_type($id) === 'fcc_application';
@@ -19,6 +23,9 @@ function fcc_notification_email($id) {
             $value = '<a href="' . esc_url($raw, ['http', 'https']) . '" style="color:#1670e8;text-decoration:underline;word-break:break-word;">' . esc_html($raw) . '</a>';
         }
         $rows .= '<tr><td style="padding:14px 0;border-bottom:1px solid #e6eeeb;font-size:14px;line-height:22px;word-break:break-word;"><span style="display:block;font-size:11px;line-height:18px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#657b73;">' . esc_html($label) . '</span>' . $value . '</td></tr>';
+    }
+    if ($application && fcc_meta($id, 'cv_filename')) {
+        $rows .= '<tr><td style="padding:14px 0;border-bottom:1px solid #e6eeeb;font-size:14px;line-height:22px;"><strong>Uploaded PDF CV:</strong> ' . esc_html(fcc_meta($id, 'cv_filename')) . '<br>Sign in using the dashboard button below to download the CV.</td></tr>';
     }
     $note = (string) fcc_meta($id, $application ? 'note' : 'message');
     $date = get_post_datetime($id);

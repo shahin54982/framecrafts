@@ -4,7 +4,7 @@ WordPress plugin for Frame Crafts, developed by [IT HOME](https://ithome.com.bd/
 
 Manage jobs, events, team members, job applications and contact enquiries from WordPress. Seven Elementor Free widgets provide the frontend, including galleries with lightboxes. Elementor Pro is not required.
 
-Current version: **1.1.3**.
+Current version: **1.4.0**.
 
 ## Requirements
 
@@ -12,6 +12,7 @@ Current version: **1.1.3**.
 - PHP 8.0 or newer.
 - Elementor Free for Elementor widgets. Backend features and shortcodes also work without Elementor.
 - PHP OpenSSL for encrypted SMTP and Turnstile credentials.
+- PHP Fileinfo for PDF CV uploads (maximum 2 MB per file).
 - PHP ZipArchive to build the installable ZIP.
 
 ## Repository layout
@@ -41,15 +42,21 @@ The local `.test-env/` directory and release ZIPs are excluded from Git. Upload 
 
 | Widget | Purpose |
 | --- | --- |
-| FC Job Listings | Department filters, expandable details and Apply modal |
-| FC Featured Event | Selected event or automatic featured upcoming event |
+| FC Job Listings | Department filters, expandable details, Apply modal and visible closed positions |
+| FC Featured Event | Date-ordered All/Upcoming slider; image-only gallery in Past mode |
 | FC Events Grid | Category filters and upcoming, past or all events |
-| FC Event Gallery | Gallery images from events |
+| FC Event Gallery | Past by default, date/category filters, lightbox and featured-image fallback |
 | FC Gallery | Images selected directly from the Media Library |
 | FC Contact Form | Contact submission form |
 | FC Team | Team cards and light profile modals with social links |
 
 Both gallery widgets include image lightboxes with keyboard navigation and mobile controls. Page headers, footers and other static sections can use standard Elementor widgets.
+
+Published jobs remain visible after closing or expiry. Their Apply button becomes a disabled Closed button, while View Details still opens. Open jobs without deadlines remain available; closed jobs without deadlines remain visible. Only open, unexpired jobs can receive applications or appear in the application's position selector.
+
+Jobs support salary range/negotiability, vacancy count, deadline and benefits. Applicants can provide a CV link, upload a PDF up to 2 MB, or use both. PDFs are stored in separate private, non-autoloaded database records with authenticated, permission-checked downloads, rather than public media URLs. Base64 storage adds roughly one-third overhead; deleting an application while the plugin is active removes its PDF. Include application data in private backups and retention planning.
+
+For multiple event slides, leave the Featured Event selector on Automatic and choose Upcoming / ongoing or All. Upcoming excludes events after their end time in the WordPress site timezone. Past shows images only. The separate Event Gallery also defaults to Past. Date transitions are recalculated on page render; cached pages need cache expiry or clearing, and an already open page needs a refresh.
 
 Shortcode alternatives:
 
@@ -72,6 +79,16 @@ In **Frame Crafts → Settings**, set **Contact notification email** and **HR no
 In **Frame Crafts → SMTP Settings**, configure your provider's host, port, encryption, authentication and sender details. This is the sending connection, separate from the recipient settings. Enable it only when another plugin is not already managing SMTP. When enabled, it applies to WordPress `wp_mail()` messages.
 
 Contact and application notifications use branded HTML templates with a dashboard button and the submitter's address as Reply-To. Submissions are saved even if a notification fails. Open an inbox entry to inspect its notification status and retry. **Accepted** means the mail transport accepted the message; it does not confirm inbox delivery.
+
+Application receipt emails are enabled by default. **Settings → Applicant confirmations** controls the toggle, subject and message; templates support `{name}`, `{job}` and `{reference}`. Confirmation tracking and explicit retries are available on each application, independently of HR notifications. PDF contents and internal/admin links are not included in applicant receipts.
+
+## Send email from an entry
+
+Open **Frame Crafts → Applications** or **Contact Inbox**, select an entry and use **Send Email**. With built-in SMTP enabled, authorised administrators and Frame Crafts Managers can enter a subject and message and send directly to that entry's fixed email address. Sending is separate from the main Update button and keeps other unsaved entry edits intact.
+
+The **Email History** panel lists manual outgoing messages, ten per page, including sender/staff, recipient, text, attempt time and Pending/Accepted/Failed status. Drafts survive failures. Repeating the same request after a lost response does not resend the email. Check pending attempts before starting a New message. An accepted contact reply marks the enquiry Replied; application workflow status is unchanged.
+
+Replies are directed to the configured HR or Contact notification mailbox, falling back to SMTP From. Incoming mailbox replies are not imported into WordPress. Automatic notification/confirmation status remains separate from manual email history. Outgoing history is private, included in relevant privacy exports, and deleted with its parent entry during permanent deletion/retention/privacy erasure.
 
 ## Cloudflare Turnstile
 
@@ -96,7 +113,7 @@ From the repository root:
 php tools/package.php
 ```
 
-The current packaging script creates `frame-crafts-core-1.1.3.zip` containing only the plugin folder. It excludes development tools, local WordPress files and test data. Update the plugin header, `FCC_VERSION`, stable tag, changelog and package filename together for a new release. Generated ZIPs are ignored by Git and can be attached to GitHub Releases.
+The current packaging script creates `frame-crafts-core-1.4.0.zip` containing only the plugin folder. It excludes development tools, local WordPress files and test data. Update the plugin header, `FCC_VERSION`, stable tag, changelog and package filename together for a new release. Generated ZIPs are ignored by Git and can be attached to GitHub Releases.
 
 The committed CSS and JavaScript are the distributable assets; no npm build is needed. `tools/build-css.cjs` is a legacy reference-import script with a local source path. Do not run it for releases: it would overwrite later stylesheet additions.
 
@@ -110,6 +127,9 @@ Checks in `tools/` use an isolated WordPress installation with WP-CLI. They are 
 - `turnstile-live-test.php`: calls Cloudflare using public dummy credentials only.
 - `export-turnstile-dom.php` and `turnstile-dom-test.cjs`: exported form markup and frontend lifecycle checks; require local `jsdom` under `.test-env/dom-tests/`.
 - `email-template-test.php`: notification markup, escaping, links and headers; requires intercepted mail.
+- `event-slider-test.php` and `event-slider-dom-test.cjs`: date scopes, automatic Past gallery, carousel controls, autoplay, swipe and filtered lightboxes; use the disposable WordPress fixtures and local `jsdom`.
+- `job-status-test.php` and `careers-test.php`: closed-job visibility, job fields, CV validation/access and confirmation email handling; use synthetic records and intercepted mail on disposable WordPress.
+- `outgoing-email-test.php`, `outgoing-email-dom-test.cjs` and `outgoing-email-smtp-test.php`: manual email permissions/AJAX, private history, duplicate requests, draft preservation and localhost SMTP delivery/rejection. Use intercepted mail or the disposable SMTP sink; never production recipients.
 
 Use PHP linting and JavaScript syntax checks for changed files before packaging. Test installation and relevant behavior on a disposable WordPress site before publishing a release.
 

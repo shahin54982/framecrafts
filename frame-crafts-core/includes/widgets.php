@@ -12,24 +12,29 @@ class FCC_Widget extends \Elementor\Widget_Base {
     protected function register_controls() {
         $this->start_controls_section('content', ['label' => 'Content']);
         if ($this->kind === 'images') { $this->add_control('images', ['label' => 'Gallery images', 'type' => \Elementor\Controls_Manager::GALLERY, 'default' => []]); }
-        if (in_array($this->kind, ['gallery', 'images'], true)) {
+        if (in_array($this->kind, ['featured', 'gallery', 'images'], true)) {
             $this->add_control('lightbox', ['label' => 'Open images in lightbox', 'type' => \Elementor\Controls_Manager::SWITCHER, 'default' => 'yes', 'return_value' => 'yes']);
         }
         if (in_array($this->kind, ['featured', 'gallery'], true)) {
-            $options = ['' => $this->kind === 'featured' ? 'Automatic: next featured upcoming event' : 'All past events'];
+            $options = ['' => 'Automatic: all events matching filter'];
             foreach (get_posts(['post_type' => 'fcc_event', 'post_status' => 'publish', 'numberposts' => -1]) as $post) { $options[$post->ID] = $post->post_title; }
             $this->add_control('event_id', ['label' => 'Event', 'type' => \Elementor\Controls_Manager::SELECT2, 'options' => $options, 'default' => '']);
         }
-        if (in_array($this->kind, ['jobs', 'events'], true)) {
+        if (in_array($this->kind, ['jobs', 'events', 'gallery'], true)) {
             $taxonomy = $this->kind === 'jobs' ? 'fcc_department' : 'fcc_event_category'; $options = ['' => 'All'];
             $terms = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false]);
             if (is_array($terms)) { foreach ($terms as $term) { $options[$term->term_id] = $term->name; } }
             $this->add_control('category', ['label' => $this->kind === 'jobs' ? 'Department' : 'Category', 'type' => \Elementor\Controls_Manager::SELECT2, 'options' => $options, 'default' => '']);
             $this->add_control('show_filters', ['label' => 'Show filters', 'type' => \Elementor\Controls_Manager::SWITCHER, 'default' => 'yes', 'return_value' => 'yes']);
-            $this->add_control('all_label', ['label' => 'All filter label', 'type' => \Elementor\Controls_Manager::TEXT, 'default' => $this->kind === 'jobs' ? 'All Positions' : 'All Events']);
+            $this->add_control('all_label', ['label' => 'All filter label', 'type' => \Elementor\Controls_Manager::TEXT, 'default' => $this->kind === 'jobs' ? 'All Positions' : ($this->kind === 'gallery' ? 'All Past Events' : 'All Events')]);
         }
-        if ($this->kind === 'events') { $this->add_control('scope', ['label' => 'Show events', 'type' => \Elementor\Controls_Manager::SELECT, 'options' => ['upcoming' => 'Upcoming / ongoing', 'past' => 'Past', 'all' => 'All'], 'default' => 'upcoming']); }
-        if (in_array($this->kind, ['jobs', 'events', 'gallery', 'team'], true)) { $this->add_control('limit', ['label' => 'Maximum items (0 = all)', 'type' => \Elementor\Controls_Manager::NUMBER, 'min' => 0, 'default' => $this->kind === 'gallery' ? 3 : 0]); }
+        if (in_array($this->kind, ['featured', 'events', 'gallery'], true)) { $this->add_control('scope', ['label' => 'Show events', 'type' => \Elementor\Controls_Manager::SELECT, 'options' => ['upcoming' => 'Upcoming / ongoing', 'past' => 'Past', 'all' => 'All'], 'default' => $this->kind === 'gallery' ? 'past' : 'upcoming', 'description' => 'Events follow the WordPress site timezone. The filter also applies to a manually selected event.']); }
+        if ($this->kind === 'featured') {
+            $this->add_control('featured_only', ['label' => 'Only events marked Featured', 'type' => \Elementor\Controls_Manager::SWITCHER, 'default' => '', 'return_value' => 'yes']);
+            $this->add_control('autoplay', ['label' => 'Autoplay slider', 'type' => \Elementor\Controls_Manager::SWITCHER, 'default' => 'yes', 'return_value' => 'yes', 'condition' => ['scope!' => 'past']]);
+            $this->add_control('slide_interval', ['label' => 'Slide interval (seconds)', 'type' => \Elementor\Controls_Manager::NUMBER, 'default' => 5, 'min' => 3, 'max' => 30, 'condition' => ['scope!' => 'past', 'autoplay' => 'yes']]);
+        }
+        if (in_array($this->kind, ['jobs', 'featured', 'events', 'gallery', 'team'], true)) { $this->add_control('limit', ['label' => 'Maximum items (0 = all)', 'type' => \Elementor\Controls_Manager::NUMBER, 'min' => 0, 'default' => $this->kind === 'gallery' ? 3 : 0]); }
         if ($this->kind === 'team') {
             $this->add_control('show_heading', ['label' => 'Show section heading', 'type' => \Elementor\Controls_Manager::SWITCHER, 'default' => 'yes', 'return_value' => 'yes']);
             $this->add_control('heading_text', ['label' => 'Section heading', 'type' => \Elementor\Controls_Manager::TEXT, 'default' => 'Leadership Team']);
@@ -38,6 +43,7 @@ class FCC_Widget extends \Elementor\Widget_Base {
             $this->add_control('show_social', ['label' => 'Show social links', 'type' => \Elementor\Controls_Manager::SWITCHER, 'default' => 'yes', 'return_value' => 'yes']);
         }
         if ($this->kind === 'jobs') {
+            $this->add_control('closed_label', ['label' => 'Closed button', 'type' => \Elementor\Controls_Manager::TEXT, 'default' => 'Closed']);
             foreach (['details_label' => ['Details button', 'View Details'], 'hide_label' => ['Hide details button', 'Hide Details'], 'apply_label' => ['Apply button', 'Apply'], 'modal_tag' => ['Modal tag', 'Apply Now'], 'modal_title' => ['Modal title', 'Submit Your Application'], 'modal_description' => ['Modal description', 'Fill out the form below and our HR team will reach out.']] as $key => $info) {
                 $this->add_control($key, ['label' => $info[0], 'type' => \Elementor\Controls_Manager::TEXT, 'default' => $info[1]]);
             }
@@ -45,7 +51,7 @@ class FCC_Widget extends \Elementor\Widget_Base {
         if (in_array($this->kind, ['jobs', 'contact'], true)) { $this->add_control('submit_label', ['label' => 'Submit button', 'type' => \Elementor\Controls_Manager::TEXT, 'default' => $this->kind === 'jobs' ? 'Submit Application' : 'Submit']); }
         if ($this->kind === 'featured') { $this->add_control('featured_label', ['label' => 'Featured label', 'type' => \Elementor\Controls_Manager::TEXT, 'default' => 'Featured Event']); }
         if ($this->kind !== 'contact') {
-            $empty = ['jobs' => 'There are no open positions at the moment. Please check back soon.', 'featured' => 'No featured event is currently scheduled.', 'events' => 'No events to show at the moment.', 'gallery' => 'Event highlights will appear here.', 'images' => 'Select images to create your gallery.', 'team' => 'Our team will be introduced here soon.'];
+            $empty = ['jobs' => 'There are no positions listed at the moment. Please check back soon.', 'featured' => 'No featured event is currently scheduled.', 'events' => 'No events to show at the moment.', 'gallery' => 'Event highlights will appear here.', 'images' => 'Select images to create your gallery.', 'team' => 'Our team will be introduced here soon.'];
             $this->add_control('empty_text', ['label' => 'Empty state message', 'type' => \Elementor\Controls_Manager::TEXTAREA, 'default' => $empty[$this->kind]]);
         }
         $this->end_controls_section();
@@ -58,7 +64,7 @@ class FCC_Widget extends \Elementor\Widget_Base {
         $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name' => 'button_font', 'label' => 'Button typography', 'selector' => '{{WRAPPER}} .fcc .btn, {{WRAPPER}} .fcc .btn-outline, {{WRAPPER}} .fcc .filter-btn']);
         $this->add_responsive_control('content_width', ['label' => 'Content width', 'type' => \Elementor\Controls_Manager::SLIDER, 'size_units' => ['px', '%'], 'range' => ['px' => ['min' => 280, 'max' => 1600], '%' => ['min' => 20, 'max' => 100]], 'selectors' => ['{{WRAPPER}} .fcc .job-list, {{WRAPPER}} .fcc .event-grid, {{WRAPPER}} .fcc .gallery-grid, {{WRAPPER}} .fcc .team-grid' => 'max-width: {{SIZE}}{{UNIT}}; margin-left:auto; margin-right:auto;']]);
         $this->add_responsive_control('gap', ['label' => 'Card gap', 'type' => \Elementor\Controls_Manager::SLIDER, 'range' => ['px' => ['min' => 0, 'max' => 100]], 'selectors' => ['{{WRAPPER}} .fcc .job-list, {{WRAPPER}} .fcc .event-grid, {{WRAPPER}} .fcc .gallery-grid, {{WRAPPER}} .fcc .team-grid' => 'gap: {{SIZE}}{{UNIT}};']]);
-        if (in_array($this->kind, ['events', 'gallery', 'images', 'team'], true)) {
+        if (in_array($this->kind, ['featured', 'events', 'gallery', 'images', 'team'], true)) {
             $this->add_responsive_control('columns', ['label' => 'Columns', 'type' => \Elementor\Controls_Manager::SELECT, 'options' => ['' => 'Default', '1' => '1', '2' => '2', '3' => '3', '4' => '4'], 'selectors' => ['{{WRAPPER}} .fcc .event-grid, {{WRAPPER}} .fcc .gallery-grid, {{WRAPPER}} .fcc .team-grid' => 'grid-template-columns: repeat({{VALUE}}, minmax(0, 1fr));']]);
         }
         if (in_array($this->kind, ['gallery', 'images'], true)) {

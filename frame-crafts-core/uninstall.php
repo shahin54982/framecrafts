@@ -3,8 +3,8 @@ if (!defined('WP_UNINSTALL_PLUGIN')) { exit; }
 $settings = get_option('fcc_settings', []);
 if (empty($settings['delete_on_uninstall'])) { return; }
 global $wpdb;
-$ids = $wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type IN ('fcc_job','fcc_event','fcc_member','fcc_application','fcc_enquiry')");
-foreach ($ids as $id) { wp_delete_post((int) $id, true); }
+$ids = $wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type IN ('fcc_job','fcc_event','fcc_member','fcc_application','fcc_enquiry','fcc_outgoing')");
+foreach ($ids as $id) { delete_option('fcc_cv_pdf_' . (int) $id); wp_delete_post((int) $id, true); }
 foreach (['fcc_department', 'fcc_event_category'] as $taxonomy) {
     register_taxonomy($taxonomy, null);
     $terms = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => false, 'fields' => 'ids']);

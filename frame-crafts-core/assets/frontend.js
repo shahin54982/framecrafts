@@ -159,7 +159,7 @@
     }
     function openLightbox(root, opener) {
         closeModal(); closeLightbox(); closeProfile();
-        const links = [...root.querySelectorAll('[data-fcc-lightbox]')];
+        const links = [...root.querySelectorAll('[data-fcc-lightbox]')].filter(link => !link.closest('[hidden]'));
         const dialog = document.createElement('dialog');
         dialog.className = 'fcc fcc-lightbox';
         dialog.setAttribute('aria-label', 'Image gallery');
@@ -231,6 +231,12 @@
         dialog.showModal(); dialog.querySelector('.fcc-team-close').focus();
     }
     async function submit(form) {
+        if (form.dataset.fccForm === 'application') {
+            const link = form.querySelector('[name="cv"]'), upload = form.querySelector('[name="cv_file"]'), file = upload?.files?.[0];
+            link?.setCustomValidity(''); upload?.setCustomValidity('');
+            if (!link?.value.trim() && !file) link?.setCustomValidity('Provide a CV / portfolio link or upload a PDF.');
+            if (file && (file.size > 2 * 1024 * 1024 || !/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf'))) upload.setCustomValidity('Choose a PDF file up to 2 MB.');
+        }
         if (form.dataset.busy === 'true' || !form.reportValidity()) return;
         const status = form.querySelector('.form-status');
         const button = form.querySelector('[type="submit"]');
@@ -270,12 +276,67 @@
             form.dataset.busy = 'false'; form.removeAttribute('aria-busy'); button.disabled = false; button.textContent = label; status.focus();
         }
     }
+    function initEventSlider(root) {
+        const slider = root.querySelector('[data-fcc-slider]');
+        if (!slider || slider.dataset.ready) return;
+        slider.dataset.ready = 'true';
+        const slides = [...slider.querySelectorAll('[data-fcc-slide]')];
+        if (slides.length < 2) return;
+        const dots = [...slider.querySelectorAll('[data-fcc-slide-to]')];
+        const play = slider.querySelector('[data-fcc-slide-play]');
+        const status = slider.querySelector('[data-fcc-slide-status]');
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+        let index = 0, hovering = false, timer = null, touch = null;
+        let paused = slider.dataset.autoplay !== 'yes' || !!reduced?.matches || !!window.elementorFrontend?.isEditMode?.();
+        function show(next, announce = false) {
+            index = (next + slides.length) % slides.length;
+            slides.forEach((slide, position) => { slide.hidden = position !== index; });
+            dots.forEach((dot, position) => dot.setAttribute('aria-current', String(position === index)));
+            if (announce) status.textContent = `Event ${index + 1} of ${slides.length}`;
+        }
+        function sync() {
+            clearInterval(timer); timer = null;
+            if (!slider.isConnected) { document.removeEventListener('visibilitychange', sync); return; }
+            play.textContent = paused ? 'Play' : 'Pause';
+            play.setAttribute('aria-label', paused ? 'Start automatic slides' : 'Pause automatic slides');
+            if (!paused && !hovering && !document.hidden) timer = setInterval(() => {
+                if (!slider.isConnected) { clearInterval(timer); return; }
+                show(index + 1);
+            }, Math.max(3, Math.min(30, Number(slider.dataset.interval) || 5)) * 1000);
+        }
+        slider.addEventListener('click', event => {
+            const dot = event.target.closest('[data-fcc-slide-to]');
+            if (event.target.closest('[data-fcc-slide-play]')) { paused = !paused; sync(); }
+            else if (dot || event.target.closest('[data-fcc-slide-prev], [data-fcc-slide-next]')) {
+                paused = true; sync(); show(dot ? Number(dot.dataset.fccSlideTo) : index + (event.target.closest('[data-fcc-slide-prev]') ? -1 : 1), true);
+            }
+        });
+        slider.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || event.target.matches('input,textarea,select')) return;
+            event.preventDefault(); paused = true; sync();
+            show(event.key === 'Home' ? 0 : event.key === 'End' ? slides.length - 1 : index + (event.key === 'ArrowLeft' ? -1 : 1), true);
+        });
+        slider.addEventListener('focusin', event => { if (!event.target.closest('[data-fcc-slide-play]')) { paused = true; sync(); } });
+        slider.addEventListener('mouseenter', () => { hovering = true; sync(); });
+        slider.addEventListener('mouseleave', () => { hovering = false; sync(); });
+        slider.addEventListener('pointerdown', event => { if (event.pointerType === 'touch' && event.isPrimary) touch = {x: event.clientX, y: event.clientY}; });
+        slider.addEventListener('pointercancel', () => { touch = null; });
+        slider.addEventListener('pointerup', event => {
+            if (!touch) return;
+            const dx = event.clientX - touch.x, dy = event.clientY - touch.y; touch = null;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { paused = true; sync(); show(index + (dx < 0 ? 1 : -1), true); }
+        });
+        document.addEventListener('visibilitychange', sync);
+        reduced?.addEventListener?.('change', event => { if (event.matches) { paused = true; sync(); } });
+        show(0); sync();
+    }
     function init(scope = document) {
         const roots = [...scope.querySelectorAll('[data-fcc-widget]')];
         if (scope.matches?.('[data-fcc-widget]')) roots.unshift(scope);
         roots.forEach(root => {
             if (root.dataset.fccReady) return;
             root.dataset.fccReady = 'true';
+            initEventSlider(root);
             root.addEventListener('click', event => {
                 const member = event.target.closest('[data-fcc-team]');
                 if (member && typeof HTMLDialogElement !== 'undefined') { openProfile(root, member); return; }
@@ -298,6 +359,12 @@
                 if (event.target.closest('[data-fcc-close]') || event.target.classList.contains('modal-overlay')) closeModal();
             });
             root.querySelectorAll('[data-fcc-form]').forEach(form => {
+                form.addEventListener('input', event => {
+                    if (['cv', 'cv_file'].includes(event.target.name)) { form.querySelector('[name="cv"]')?.setCustomValidity(''); form.querySelector('[name="cv_file"]')?.setCustomValidity(''); }
+                });
+                form.addEventListener('change', event => {
+                    if (event.target.name === 'cv_file') { form.querySelector('[name="cv"]')?.setCustomValidity(''); event.target.setCustomValidity(''); }
+                });
                 form.addEventListener('submit', event => { event.preventDefault(); submit(form); });
                 startVerification(form);
             });

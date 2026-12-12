@@ -251,12 +251,15 @@
     justify-content: space-between;
     align-items: center;
     gap: 16px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
 }
+.fcc .job-info{flex:1;min-width:0;overflow-wrap:anywhere}
 .fcc .job-actions{
     display: flex;
     gap: 10px;
     align-items: center;
+    flex-shrink:0;
+    margin-left:auto;
 }
 .fcc .btn-outline{
     display: inline-block;
@@ -571,3 +574,35 @@
 .fcc .fcc-turnstile-help{font-size:12px;line-height:1.6;color:var(--text-muted);margin:6px 0 0}
 .fcc .fcc-turnstile-help:empty{display:none}
 .fcc-admin #fcc-spam-protection{margin-top:28px}
+/* Event carousel keeps the original featured-card layout. */
+.fcc .fcc-event-slider{width:100%;min-width:0;outline-offset:4px}
+.fcc .fcc-slides{min-width:0}
+.fcc .fcc-slider-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.fcc .fcc-slider-controls>button{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:1px solid var(--border-light);border-radius:50%;background:#fff;color:var(--primary-dark);font-size:26px;cursor:pointer}
+.fcc .fcc-slider-controls>button:hover{background:var(--bg-soft)}
+.fcc .fcc-slider-controls .fcc-slider-play{width:auto;min-width:64px;padding:0 14px;border-radius:22px;font-size:13px;font-weight:600}
+.fcc .fcc-slider-dots{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;max-width:65%}
+.fcc .fcc-slider-dots button{width:28px;height:32px;padding:0;border:0;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.fcc .fcc-slider-dots button:before{content:'';display:block;width:8px;height:8px;border-radius:50%;background:var(--border-light)}
+.fcc .fcc-slider-dots button[aria-current=true]:before{width:22px;border-radius:6px;background:var(--primary-blue)}
+.fcc .fcc-event-slider button:focus-visible{outline:2px solid var(--primary-blue);outline-offset:3px}
+.fcc .fcc-event-slider .screen-reader-text{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.fcc .featured-event-body{min-width:0;overflow-wrap:anywhere}
+.fcc .fcc-slides .featured-event-media{min-width:0}
+.fcc .fcc-event-slider .featured-event-media{height:clamp(290px,30vw,440px);min-height:0}
+@media(max-width:992px){.fcc .fcc-event-slider .featured-event-media{height:300px}}
+@media(max-width:600px){.fcc .fcc-slider-controls{gap:8px}.fcc .fcc-slider-dots{max-width:50%}}
+/* Match reference: keep desktop actions at the right, even with a long location. */
+.fcc .job-actions .btn{min-width:112px}
+.fcc button.fcc-job-closed:disabled,.fcc button.fcc-job-closed:disabled:hover{background:#edf1ef;color:#64736b;border-color:#dce4df;cursor:not-allowed;box-shadow:none;transform:none;opacity:1}
+.fcc .job-info .fcc-icon{vertical-align:-1px}
+@media(max-width:600px){.fcc .job-actions{margin-left:0;flex-wrap:nowrap}.fcc .job-actions .btn{min-width:0}.fcc .job-info{width:100%}}
+.fcc .fcc-job-extra{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;margin-top:9px;color:var(--text-muted);font-size:12px;line-height:1.7}
+.fcc .fcc-job-extra strong{font-weight:600;color:var(--primary-dark)}
+.fcc .fcc-job-status{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.fcc .fcc-job-status.is-open{background:#eaf5ee;color:#206747}
+.fcc .fcc-job-status.is-closed{background:#edf1ef;color:#64736b}
+.fcc .fcc-job-benefits{margin-top:20px;padding-top:20px;border-top:1px solid var(--border-light)}
+.fcc .emp-form .fcc-file-help{margin-top:7px;font-size:12px;line-height:1.7;color:var(--text-muted)}
+.fcc .emp-form input[type=file]{font-size:13px;max-width:100%;padding:10px}
+.fcc .emp-form input[type=file]::file-selector-button{border:1px solid var(--border-light);border-radius:5px;padding:7px 10px;background:var(--bg-soft);color:var(--primary-dark);font-family:inherit;cursor:pointer;margin-right:10px}

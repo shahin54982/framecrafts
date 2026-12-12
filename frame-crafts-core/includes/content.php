@@ -15,6 +15,12 @@ function fcc_roles() {
     }
 }
 function fcc_register_content() {
+    register_post_type('fcc_outgoing', [
+        'label' => 'Frame Crafts outgoing email', 'public' => false, 'publicly_queryable' => false,
+        'exclude_from_search' => true, 'show_ui' => false, 'show_in_rest' => false, 'rewrite' => false,
+        'supports' => [], 'capability_type' => ['fcc_entry', 'fcc_entries'], 'map_meta_cap' => true,
+        'capabilities' => ['create_posts' => 'do_not_allow'],
+    ]);
     register_post_type('fcc_member', [
         'labels' => ['name' => 'Team Members', 'singular_name' => 'Team Member', 'add_new_item' => 'Add Team Member', 'edit_item' => 'Edit Team Member'],
         'public' => false, 'show_ui' => true, 'show_in_menu' => 'fcc-dashboard', 'show_in_rest' => false,
@@ -69,8 +75,9 @@ function fcc_fields($type) {
     }
     if ($type === 'fcc_job') {
         return ['location' => ['Location', 'text'], 'employment_type' => ['Employment type', 'text'], 'experience' => ['Experience (e.g. 3+ Years Exp.)', 'text'],
+            'salary' => ['Salary range (e.g. BDT 25,000–35,000)', 'text'], 'salary_negotiable' => ['Salary negotiable', 'checkbox'], 'vacancies' => ['Vacancy count (optional)', 'number'],
             'status' => ['Status', 'status'], 'deadline' => ['Application deadline (optional)', 'date'],
-            'responsibilities' => ['Key Responsibilities — one item per line', 'textarea'], 'requirements' => ['Requirements — one item per line', 'textarea']];
+            'responsibilities' => ['Key Responsibilities — one item per line', 'textarea'], 'requirements' => ['Requirements — one item per line', 'textarea'], 'benefits' => ['Benefits — one item per line', 'textarea']];
     }
     return ['description' => ['Short description', 'textarea'], 'date' => ['Start date', 'date'], 'end_date' => ['End date (optional; defaults to start date)', 'date'],
         'start_time' => ['Start time', 'time'], 'end_time' => ['End time', 'time'], 'venue' => ['Venue', 'text'],
@@ -98,7 +105,7 @@ function fcc_content_box($post) {
         } elseif ($type === 'checkbox') {
             echo '<input type="checkbox" value="1" id="fcc-' . esc_attr($key) . '" name="' . esc_attr($name) . '" ' . checked($value, '1', false) . '>';
         } else {
-            echo '<input class="regular-text" type="' . esc_attr($type === 'gallery' ? 'text' : $type) . '" id="fcc-' . esc_attr($key) . '" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '">';
+            echo '<input class="regular-text" type="' . esc_attr($type === 'gallery' ? 'text' : $type) . '" id="fcc-' . esc_attr($key) . '" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '"' . ($type === 'number' ? ' min="1" step="1"' : '') . '>';
             if ($type === 'gallery') { echo ' <button type="button" class="button" id="fcc-select-gallery">Select gallery images</button><div id="fcc-gallery-preview"></div>'; }
         }
         echo '</td></tr>';
@@ -122,6 +129,7 @@ add_action('save_post', function ($id, $post) {
         if ($type === 'time' && !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value)) { $value = ''; }
         if ($type === 'status') { $value = $value === 'closed' ? 'closed' : 'open'; }
         if ($type === 'checkbox') { $value = $value ? '1' : '0'; }
+        if ($type === 'number') { $value = ctype_digit($value) && (int) $value > 0 ? (string) min(100000, (int) $value) : ''; }
         if ($type === 'gallery') { $value = implode(',', array_filter(array_map('absint', explode(',', $value)), function ($image) { return wp_attachment_is_image($image); })); }
         update_post_meta($id, '_fcc_' . $key, $value);
     }

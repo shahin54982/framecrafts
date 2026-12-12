@@ -17,7 +17,7 @@ function fcc_submission_data($input) {
     $data['job_id'] = isset($input['job_id']) && is_scalar($input['job_id']) ? absint($input['job_id']) : 0;
     return $data;
 }
-function fcc_validate_submission($data) {
+function fcc_validate_submission($data, $upload = null) {
     if (!in_array($data['kind'], ['application', 'contact'], true)) { return new WP_Error('kind', 'Invalid form.'); }
     if (!$data['name'] || strlen($data['name']) > 200) { return new WP_Error('name', 'Please enter your full name (up to 200 characters).'); }
     if (!is_email($data['email']) || strlen($data['email']) > 254) { return new WP_Error('email', 'Please enter a valid email address.'); }
@@ -25,7 +25,8 @@ function fcc_validate_submission($data) {
     if ($data['kind'] === 'application') {
         if (!fcc_job_open($data['job_id'])) { return new WP_Error('job', 'This position is no longer accepting applications.'); }
         if (!preg_match('/^[+0-9()\s.\-]{6,40}$/', $data['phone']) || strlen(preg_replace('/\D/', '', $data['phone'])) < 6) { return new WP_Error('phone', 'Please enter a valid phone number.'); }
-        if (strlen($data['cv']) > 2000 || !wp_http_validate_url($data['cv'])) { return new WP_Error('cv', 'Please enter a valid public https:// or http:// CV / portfolio link.'); }
+        if (!$data['cv'] && !$upload) { return new WP_Error('cv', 'Please provide a CV / portfolio link or upload a PDF.'); }
+        if ($data['cv'] && (strlen($data['cv']) > 2000 || !wp_http_validate_url($data['cv']))) { return new WP_Error('cv', 'Please enter a valid public https:// or http:// CV / portfolio link.'); }
         if (strlen($data['note']) > 10000) { return new WP_Error('note', 'Please shorten your cover note to 10,000 characters.'); }
     } else {
         if (!$data['subject'] || strlen($data['subject']) > 250) { return new WP_Error('subject', 'Please enter a subject (up to 250 characters).'); }
@@ -36,12 +37,15 @@ function fcc_validate_submission($data) {
 function fcc_submit() {
     nocache_headers();
     if (strtoupper($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { wp_send_json_error(['message' => 'POST required.'], 405); }
+    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 2 * MB_IN_BYTES + 60000) { wp_send_json_error(['message' => 'The submission is too large. PDFs must be 2 MB or smaller.'], 413); }
     $nonce = isset($_POST['nonce']) && is_string($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
     if (!wp_verify_nonce($nonce, 'fcc_submit')) { wp_send_json_error(['message' => 'Your form session expired. Please submit again.'], 403); }
-    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 60000) { wp_send_json_error(['message' => 'The submission is too large.'], 413); }
     $data = fcc_submission_data(wp_unslash($_POST));
+    if ($data['kind'] !== 'application' && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 60000) { wp_send_json_error(['message' => 'The submission is too large.'], 413); }
     if ($data['website'] !== '') { wp_send_json_error(['message' => 'Unable to accept this submission.'], 400); }
-    $valid = fcc_validate_submission($data);
+    $upload = $data['kind'] === 'application' ? fcc_validate_cv_upload($_FILES['cv_file'] ?? null) : null;
+    if (is_wp_error($upload)) { wp_send_json_error(['message' => $upload->get_error_message()], 422); }
+    $valid = fcc_validate_submission($data, $upload);
     if (is_wp_error($valid)) { wp_send_json_error(['message' => $valid->get_error_message()], 422); }
     $hash = hash_hmac('sha256', $data['kind'] . '|' . $data['request_id'], wp_salt('nonce'));
     $saved = get_transient('fcc_done_' . $hash);
@@ -66,6 +70,11 @@ function fcc_submit() {
     if (is_wp_error($id) || !$id) { delete_option($lock); wp_send_json_error(['message' => 'We could not save your submission. Please try again.'], 500); }
     $keep = $data['kind'] === 'application' ? ['name', 'email', 'phone', 'cv', 'note', 'job_id'] : ['name', 'email', 'subject', 'message'];
     foreach ($keep as $key) { update_post_meta($id, '_fcc_' . $key, $data[$key]); }
+    if ($upload) {
+        $stored = add_option('fcc_cv_pdf_' . absint($id), $upload['data'], '', false);
+        if (!$stored) { wp_delete_post($id, true); delete_option($lock); wp_send_json_error(['message' => 'Your CV could not be saved. Please try again.'], 500); }
+        update_post_meta($id, '_fcc_cv_filename', $upload['name']); update_post_meta($id, '_fcc_cv_size', $upload['size']);
+    }
     if ($data['kind'] === 'application') { update_post_meta($id, '_fcc_job_title', get_the_title($data['job_id'])); }
     update_post_meta($id, '_fcc_entry_status', 'new');
     update_post_meta($id, '_fcc_email_status', 'pending');
@@ -73,6 +82,7 @@ function fcc_submit() {
     $message = $settings[$data['kind'] === 'application' ? 'application_success' : 'contact_success'];
     set_transient('fcc_done_' . $hash, $message, DAY_IN_SECONDS);
     fcc_notify($id);
+    if ($data['kind'] === 'application') { fcc_confirm_application($id); }
     delete_option($lock);
     wp_send_json_success(['message' => $message]);
 }
@@ -111,15 +121,20 @@ add_filter('wp_privacy_personal_data_exporters', function ($exporters) {
     $exporters['frame-crafts'] = ['exporter_friendly_name' => 'Frame Crafts submissions', 'callback' => 'fcc_privacy_export']; return $exporters;
 });
 function fcc_privacy_entries($email, $page) {
-    return get_posts(['post_type' => ['fcc_application', 'fcc_enquiry'], 'post_status' => ['private', 'trash'], 'posts_per_page' => 50, 'paged' => $page,
+    return get_posts(['post_type' => ['fcc_application', 'fcc_enquiry', 'fcc_outgoing'], 'post_status' => ['private', 'trash'], 'posts_per_page' => 50, 'paged' => $page,
         'orderby' => 'ID', 'order' => 'ASC', 'meta_key' => '_fcc_email', 'meta_value' => $email]);
 }
 function fcc_privacy_export($email, $page = 1) {
     $posts = fcc_privacy_entries($email, $page); $items = [];
     foreach ($posts as $post) {
         $data = [];
-        foreach (['name', 'email', 'phone', 'job_title', 'cv', 'note', 'subject', 'message', 'entry_status'] as $key) {
+        foreach (['name', 'email', 'phone', 'job_title', 'cv', 'cv_filename', 'note', 'subject', 'message', 'entry_status'] as $key) {
             $value = fcc_meta($post->ID, $key); if ($value !== '') { $data[] = ['name' => ucwords(str_replace('_', ' ', $key)), 'value' => $value]; }
+        }
+        if ($post->post_type === 'fcc_outgoing') {
+            $data[] = ['name' => 'Outgoing email subject', 'value' => $post->post_title];
+            $data[] = ['name' => 'Outgoing email message', 'value' => $post->post_content];
+            $data[] = ['name' => 'Mail transport status', 'value' => fcc_meta($post->ID, 'mail_status')];
         }
         $items[] = ['group_id' => 'fcc-submissions', 'group_label' => 'Frame Crafts submissions', 'item_id' => 'fcc-' . $post->ID, 'data' => $data];
     }
