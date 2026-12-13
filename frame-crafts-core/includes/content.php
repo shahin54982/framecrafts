@@ -2,7 +2,7 @@
 if (!defined('ABSPATH')) { exit; }
 
 function fcc_roles() {
-    $role = get_role('fcc_manager') ?: add_role('fcc_manager', 'Frame Crafts Manager', ['read' => true]);
+    $role = get_role('fcc_manager') ?: add_role('fcc_manager', 'IT HOME Toolkit Manager', ['read' => true]);
     foreach (['administrator', 'fcc_manager'] as $name) {
         $r = get_role($name); if (!$r) { continue; }
         $r->add_cap('fcc_manage_entries');
@@ -16,19 +16,19 @@ function fcc_roles() {
 }
 function fcc_register_content() {
     register_post_type('fcc_outgoing', [
-        'label' => 'Frame Crafts outgoing email', 'public' => false, 'publicly_queryable' => false,
+        'label' => __('IT HOME Toolkit outgoing email', 'it-home-business-toolkit'), 'public' => false, 'publicly_queryable' => false,
         'exclude_from_search' => true, 'show_ui' => false, 'show_in_rest' => false, 'rewrite' => false,
         'supports' => [], 'capability_type' => ['fcc_entry', 'fcc_entries'], 'map_meta_cap' => true,
         'capabilities' => ['create_posts' => 'do_not_allow'],
     ]);
     register_post_type('fcc_member', [
-        'labels' => ['name' => 'Team Members', 'singular_name' => 'Team Member', 'add_new_item' => 'Add Team Member', 'edit_item' => 'Edit Team Member'],
+        'labels' => ['name' => 'Team Members', 'singular_name' => __('Team Member', 'it-home-business-toolkit'), 'add_new_item' => __('Add Team Member', 'it-home-business-toolkit'), 'edit_item' => __('Edit Team Member', 'it-home-business-toolkit')],
         'public' => false, 'show_ui' => true, 'show_in_menu' => 'fcc-dashboard', 'show_in_rest' => false,
         'supports' => ['title', 'thumbnail', 'page-attributes'], 'capability_type' => ['fcc_member', 'fcc_members'], 'map_meta_cap' => true,
     ]);
     foreach (['fcc_job' => ['Jobs', 'Job', 'dashicons-businessperson'], 'fcc_event' => ['Events', 'Event', 'dashicons-calendar-alt']] as $type => $info) {
         register_post_type($type, [
-            'labels' => ['name' => $info[0], 'singular_name' => $info[1], 'add_new_item' => 'Add ' . $info[1], 'edit_item' => 'Edit ' . $info[1]],
+            'labels' => ['name' => $info[0], 'singular_name' => $info[1], 'add_new_item' => __('Add ', 'it-home-business-toolkit') . $info[1], 'edit_item' => __('Edit ', 'it-home-business-toolkit') . $info[1]],
             'public' => false, 'show_ui' => true, 'show_in_menu' => 'fcc-dashboard', 'show_in_rest' => false,
             'supports' => $type === 'fcc_job' ? ['title', 'page-attributes'] : ['title', 'thumbnail', 'page-attributes'],
             'capability_type' => [$type, $type . 's'], 'map_meta_cap' => true, 'menu_icon' => $info[2],
@@ -85,7 +85,7 @@ function fcc_fields($type) {
 }
 add_action('add_meta_boxes', function () {
     foreach (['fcc_job', 'fcc_event', 'fcc_member'] as $type) {
-        add_meta_box('fcc-details', 'Frame Crafts Details', 'fcc_content_box', $type, 'normal', 'high');
+        add_meta_box('fcc-details', 'IT HOME Toolkit Details', 'fcc_content_box', $type, 'normal', 'high');
     }
     foreach (['fcc_application', 'fcc_enquiry'] as $type) {
         add_meta_box('fcc-entry', 'Submission Details', 'fcc_entry_box', $type, 'normal', 'high');
@@ -119,6 +119,7 @@ function fcc_valid_date($value) {
 add_action('save_post', function ($id, $post) {
     if (!in_array($post->post_type, ['fcc_job', 'fcc_event', 'fcc_member'], true) || wp_is_post_revision($id) || (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)) { return; }
     if (!current_user_can('edit_post', $id) || empty($_POST['fcc_content_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['fcc_content_nonce'])), 'fcc_content')) { return; }
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each scalar is sanitized below according to its declared field type; arrays never reach storage.
     $data = isset($_POST['fcc']) && is_array($_POST['fcc']) ? wp_unslash($_POST['fcc']) : [];
     foreach (fcc_fields($post->post_type) as $key => [$label, $type]) {
         $raw = isset($data[$key]) && is_scalar($data[$key]) ? (string) $data[$key] : '';

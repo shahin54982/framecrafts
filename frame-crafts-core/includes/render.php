@@ -1,5 +1,15 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
+/** Explicit markup policy for the locally generated metadata and social icons. */
+function fcc_allowed_inline_html() {
+    $allowed = wp_kses_allowed_html('post');
+    $allowed['svg'] = ['class' => true, 'viewbox' => true, 'aria-hidden' => true, 'focusable' => true, 'fill' => true, 'xmlns' => true];
+    $allowed['path'] = ['d' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true];
+    $allowed['circle'] = ['cx' => true, 'cy' => true, 'r' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true];
+    $allowed['ellipse'] = ['cx' => true, 'cy' => true, 'rx' => true, 'ry' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true];
+    $allowed['rect'] = ['x' => true, 'y' => true, 'width' => true, 'height' => true, 'rx' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true];
+    return $allowed;
+}
 function fcc_icon($name) {
     $paths = [
         'location' => '<path d="M12 22s8-7 8-14A8 8 0 0 0 4 8c0 7 8 14 8 14Z"/><circle cx="12" cy="8" r="2.5" fill="white"/>',
@@ -82,7 +92,7 @@ function fcc_render_jobs($settings, $uid) {
         foreach (['location' => 'location', 'employment_type' => 'clock', 'experience' => 'briefcase'] as $key => $icon) {
             if (fcc_meta($job->ID, $key)) { $meta[] = '<span>' . fcc_icon($icon) . ' ' . esc_html(fcc_meta($job->ID, $key)) . '</span>'; }
         }
-        echo implode(' <span aria-hidden="true">·</span> ', $meta);
+        echo wp_kses(implode(' <span aria-hidden="true">·</span> ', $meta), fcc_allowed_inline_html());
         echo '</p>';
         $salary = fcc_meta($job->ID, 'salary');
         if (fcc_meta($job->ID, 'salary_negotiable') === '1') { $salary = $salary ? $salary . ' (Negotiable)' : 'Negotiable'; }
@@ -92,7 +102,7 @@ function fcc_render_jobs($settings, $uid) {
         $deadline = fcc_meta($job->ID, 'deadline');
         if ($deadline && fcc_valid_date($deadline)) { $extra[] = '<span><strong>Deadline:</strong> ' . esc_html(wp_date(get_option('date_format'), (new DateTimeImmutable($deadline, wp_timezone()))->getTimestamp(), wp_timezone())) . '</span>'; }
         $extra[] = '<span class="fcc-job-status ' . (fcc_job_open($job->ID) ? 'is-open' : 'is-closed') . '">' . (fcc_job_open($job->ID) ? 'Open' : 'Closed') . '</span>';
-        echo '<div class="fcc-job-extra">' . implode('', $extra) . '</div></div><div class="job-actions"><button type="button" class="btn-outline" data-fcc-details aria-expanded="false" aria-controls="' . esc_attr($details) . '" data-open-label="' . esc_attr($settings['details_label'] ?? 'View Details') . '" data-close-label="' . esc_attr($settings['hide_label'] ?? 'Hide Details') . '">' . esc_html($settings['details_label'] ?? 'View Details') . '</button>';
+        echo '<div class="fcc-job-extra">' . wp_kses(implode('', $extra), fcc_allowed_inline_html()) . '</div></div><div class="job-actions"><button type="button" class="btn-outline" data-fcc-details aria-expanded="false" aria-controls="' . esc_attr($details) . '" data-open-label="' . esc_attr($settings['details_label'] ?? 'View Details') . '" data-close-label="' . esc_attr($settings['hide_label'] ?? 'Hide Details') . '">' . esc_html($settings['details_label'] ?? 'View Details') . '</button>';
         if (fcc_job_open($job->ID)) {
             echo '<button type="button" class="btn btn-primary" data-fcc-apply="' . (int) $job->ID . '">' . esc_html($settings['apply_label'] ?? 'Apply') . '</button>';
         } else {
@@ -116,7 +126,9 @@ function fcc_form_field($uid, $key, $label, $type, $placeholder, $required = tru
     $id = $uid . '-' . $key;
     echo '<div class="form-group"><label for="' . esc_attr($id) . '">' . esc_html($label) . '</label>';
     $attrs = ' id="' . esc_attr($id) . '" name="' . esc_attr($key) . '" placeholder="' . esc_attr($placeholder) . '" maxlength="' . (int) $max . '"' . ($required ? ' required' : '');
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Attribute values in $attrs are individually escaped immediately above; escaping the assembled attributes would corrupt the form.
     if ($type === 'textarea') { echo '<textarea rows="' . ($key === 'message' ? '5' : '3') . '"' . $attrs . '></textarea>'; }
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs contains only static names and escaped values from this function.
     else { echo '<input type="' . esc_attr($type) . '"' . $attrs . (in_array($key, ['name', 'email', 'phone'], true) ? ' autocomplete="' . esc_attr($key === 'phone' ? 'tel' : $key) . '"' : '') . '>'; }
     echo '</div>';
 }
@@ -156,7 +168,7 @@ function fcc_event_meta($id, $featured = false) {
         if ($time) { $parts[] = fcc_icon('clock') . ' ' . esc_html($time); }
     }
     echo '<div class="' . ($featured ? 'featured-meta' : 'event-meta') . '">';
-    echo implode($featured ? '' : ' <span aria-hidden="true">·</span> ', array_map(function ($part) { return '<span>' . $part . '</span>'; }, $parts));
+    echo wp_kses(implode($featured ? '' : ' <span aria-hidden="true">·</span> ', array_map(function ($part) { return '<span>' . $part . '</span>'; }, $parts)), fcc_allowed_inline_html());
     echo '</div>';
 }
 function fcc_render_featured($settings) {
@@ -172,7 +184,7 @@ function fcc_render_featured($settings) {
     $limit = absint($settings['limit'] ?? 0);
     if ($limit) { $posts = array_slice($posts, 0, $limit); }
     $count = count($posts); $interval = max(3, min(30, (int) ($settings['slide_interval'] ?? 5)));
-    echo '<section class="fcc-event-slider" data-fcc-slider data-autoplay="' . (($settings['autoplay'] ?? 'yes') === 'yes' ? 'yes' : 'no') . '" data-interval="' . $interval . '" aria-label="Events" aria-roledescription="carousel" tabindex="0"><div class="fcc-slides">';
+    echo '<section class="fcc-event-slider" data-fcc-slider data-autoplay="' . (($settings['autoplay'] ?? 'yes') === 'yes' ? 'yes' : 'no') . '" data-interval="' . absint($interval) . '" aria-label="Events" aria-roledescription="carousel" tabindex="0"><div class="fcc-slides">';
     foreach ($posts as $index => $post) {
         echo '<div data-fcc-slide role="group" aria-roledescription="slide" aria-label="' . esc_attr(($index + 1) . ' of ' . $count) . '"' . ($index ? ' hidden' : '') . '>';
         fcc_render_featured_card($post->ID, $settings); echo '</div>';
@@ -180,7 +192,7 @@ function fcc_render_featured($settings) {
     echo '</div>';
     if ($count > 1) {
         echo '<div class="fcc-slider-controls"><button type="button" data-fcc-slide-prev aria-label="Previous event">&#8249;</button><div class="fcc-slider-dots" role="group" aria-label="Choose event">';
-        foreach ($posts as $index => $post) { echo '<button type="button" data-fcc-slide-to="' . $index . '" aria-label="' . esc_attr('Show event ' . ($index + 1) . ': ' . $post->post_title) . '" aria-current="' . ($index ? 'false' : 'true') . '"></button>'; }
+        foreach ($posts as $index => $post) { echo '<button type="button" data-fcc-slide-to="' . absint($index) . '" aria-label="' . esc_attr('Show event ' . ($index + 1) . ': ' . $post->post_title) . '" aria-current="' . ($index ? 'false' : 'true') . '"></button>'; }
         echo '</div><button type="button" data-fcc-slide-next aria-label="Next event">&#8250;</button><button type="button" class="fcc-slider-play" data-fcc-slide-play aria-label="Pause automatic slides">Pause</button></div><span class="screen-reader-text" data-fcc-slide-status aria-live="polite" aria-atomic="true"></span>';
     }
     echo '</section>';
@@ -247,8 +259,8 @@ function fcc_gallery_image($id, $settings, $categories = null) {
     if ($lightbox && $url) {
         $alt = get_post_meta($id, '_wp_attachment_image_alt', true);
         $caption = wp_strip_all_tags(wp_get_attachment_caption($id) ?: $alt);
-        echo '<a class="fcc-gallery-link" href="' . esc_url($url) . '" data-fcc-lightbox data-elementor-open-lightbox="no" data-fcc-caption="' . esc_attr($caption) . '" aria-haspopup="dialog" aria-label="' . esc_attr($alt ? 'View image: ' . $alt : 'View full-size image') . '">' . $image . '</a>';
-    } else { echo $image; }
+        echo '<a class="fcc-gallery-link" href="' . esc_url($url) . '" data-fcc-lightbox data-elementor-open-lightbox="no" data-fcc-caption="' . esc_attr($caption) . '" aria-haspopup="dialog" aria-label="' . esc_attr($alt ? 'View image: ' . $alt : 'View full-size image') . '">' . wp_kses_post($image) . '</a>';
+    } else { echo wp_kses_post($image); }
     echo '</div>';
 }
 function fcc_render_team($settings) {
@@ -264,8 +276,8 @@ function fcc_render_team($settings) {
         $image = get_the_post_thumbnail($member->ID, 'large', ['loading' => 'lazy']);
         if (!$image) { $image = '<span class="fcc-team-avatar" aria-hidden="true">' . esc_html(wp_html_excerpt($member->post_title, 1, '')) . '</span>'; }
         $profile_id = wp_unique_id('fcc-profile-');
-        echo '<article class="team-card"><button type="button" class="fcc-team-trigger" data-fcc-team="' . esc_attr($profile_id) . '" aria-haspopup="dialog" aria-label="' . esc_attr('View profile: ' . $member->post_title) . '"><span class="fcc-team-photo">' . $image . '</span><span class="team-body"><span class="fcc-team-name">' . esc_html($member->post_title) . '</span><span class="team-role">' . esc_html(fcc_meta($member->ID, 'role')) . '</span></span></button>';
-        echo '<template id="' . esc_attr($profile_id) . '"><div class="fcc-team-profile-layout"><div class="fcc-team-profile-photo">' . $image . '</div><div class="fcc-team-profile-info"><h2 class="fcc-team-profile-title">' . esc_html($member->post_title) . '</h2><p class="fcc-team-profile-role">' . esc_html(fcc_meta($member->ID, 'role')) . '</p><div class="fcc-team-bio">' . wpautop(esc_html(fcc_meta($member->ID, 'bio'))) . '</div>';
+        echo '<article class="team-card"><button type="button" class="fcc-team-trigger" data-fcc-team="' . esc_attr($profile_id) . '" aria-haspopup="dialog" aria-label="' . esc_attr('View profile: ' . $member->post_title) . '"><span class="fcc-team-photo">' . wp_kses_post($image) . '</span><span class="team-body"><span class="fcc-team-name">' . esc_html($member->post_title) . '</span><span class="team-role">' . esc_html(fcc_meta($member->ID, 'role')) . '</span></span></button>';
+        echo '<template id="' . esc_attr($profile_id) . '"><div class="fcc-team-profile-layout"><div class="fcc-team-profile-photo">' . wp_kses_post($image) . '</div><div class="fcc-team-profile-info"><h2 class="fcc-team-profile-title">' . esc_html($member->post_title) . '</h2><p class="fcc-team-profile-role">' . esc_html(fcc_meta($member->ID, 'role')) . '</p><div class="fcc-team-bio">' . wp_kses_post(wpautop(esc_html(fcc_meta($member->ID, 'bio')))) . '</div>';
         $experience = fcc_meta($member->ID, 'experience'); $phone = fcc_meta($member->ID, 'phone'); $email = fcc_meta($member->ID, 'email');
         if ($experience || $phone || $email) {
             echo '<dl class="fcc-team-contact">';
@@ -291,5 +303,5 @@ function fcc_team_social($member) {
         $url = fcc_meta($member->ID, $key); if (!$url) { continue; }
         $links .= '<a href="' . esc_url($url, ['https', 'http']) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr($member->post_title . ' — ' . $label) . '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . $icons[$key] . '</svg></a>';
     }
-    if ($links) { echo '<nav class="team-social" aria-label="Social profiles">' . $links . '</nav>'; }
+    if ($links) { echo '<nav class="team-social" aria-label="Social profiles">' . wp_kses($links, fcc_allowed_inline_html()) . '</nav>'; }
 }

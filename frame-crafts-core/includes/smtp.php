@@ -8,11 +8,11 @@ function fcc_smtp_settings() {
     ]);
 }
 function fcc_smtp_encrypt($secret) {
-    if (!function_exists('openssl_encrypt')) { return new WP_Error('encryption', 'OpenSSL is required to store an SMTP password securely.'); }
+    if (!function_exists('openssl_encrypt')) { return new WP_Error('encryption', __('OpenSSL is required to store an SMTP password securely.', 'it-home-business-toolkit')); }
     $iv = random_bytes(12); $tag = '';
     $key = hash('sha256', wp_salt('auth') . '|' . wp_salt('secure_auth'), true);
     $cipher = openssl_encrypt($secret, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
-    return $cipher === false ? new WP_Error('encryption', 'The SMTP password could not be encrypted.') : 'v1:' . base64_encode($iv . $tag . $cipher);
+    return $cipher === false ? new WP_Error('encryption', __('The SMTP password could not be encrypted.', 'it-home-business-toolkit')) : 'v1:' . base64_encode($iv . $tag . $cipher);
 }
 function fcc_smtp_decrypt($cipher) {
     if (!$cipher || !str_starts_with($cipher, 'v1:') || !function_exists('openssl_decrypt')) { return ''; }
@@ -86,7 +86,7 @@ add_action('phpmailer_init', 'fcc_configure_smtp', 20);
 function fcc_smtp_page() {
     if (!current_user_can('manage_options')) { return; }
     $settings = fcc_smtp_settings();
-    echo '<div class="wrap fcc-admin"><header class="fcc-admin-page-header"><div><span class="fcc-eyebrow">EMAIL DELIVERY</span><h1>SMTP Settings</h1><p>Connect your mail server. Keep every conversation moving.</p></div>' . fcc_admin_badge($settings['enabled'] ? 'enabled' : 'disabled') . '</header>';
+    echo '<div class="wrap fcc-admin"><header class="fcc-admin-page-header"><div><span class="fcc-eyebrow">EMAIL DELIVERY</span><h1>SMTP Settings</h1><p>Connect your mail server. Keep every conversation moving.</p></div>' . wp_kses_post(fcc_admin_badge($settings['enabled'] ? 'enabled' : 'disabled')) . '</header>';
     settings_errors('fcc_smtp');
     $result = get_transient('fcc_smtp_test_' . get_current_user_id());
     if (is_array($result)) {
@@ -110,7 +110,7 @@ function fcc_smtp_page() {
     }
     echo '</td></tr>';
     fcc_smtp_field('from_email', 'From email', 'email', $settings['from_email'], 'hello@yourdomain.com');
-    fcc_smtp_field('from_name', 'From name', 'text', $settings['from_name'], 'Frame Crafts');
+    fcc_smtp_field('from_name', 'From name', 'text', $settings['from_name'], 'IT HOME Toolkit');
     echo '</tbody></table><p class="description">Use the server details supplied by your email provider. When SMTP is enabled, the From details above override the notification sender in general Settings.</p><div class="fcc-form-actions">'; submit_button('Save SMTP settings', 'primary', 'submit', false); echo '</div></form><aside class="fcc-smtp-sidebar"><section class="fcc-panel"><span class="fcc-eyebrow">CHECK YOUR CONNECTION</span><h2>Send a test email</h2><p>Save your connection first, then send a test message.</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="fcc_smtp_test">';
     wp_nonce_field('fcc_smtp_test');
     echo '<label class="fcc-field-label" for="fcc-test-recipient">Recipient email</label><input class="large-text" type="email" id="fcc-test-recipient" name="recipient" value="' . esc_attr(wp_get_current_user()->user_email) . '" required><button type="submit" class="button button-primary fcc-test-button" ' . disabled(!$settings['enabled'], true, false) . '>Send test email →</button><p class="description">A successful test confirms the SMTP server accepted the email. Check the recipient’s inbox to confirm delivery.</p></form></section><section class="fcc-panel fcc-setup-panel"><span class="dashicons dashicons-lock" aria-hidden="true"></span><h2>Your credentials stay private</h2><p>Only administrators can change SMTP settings. Passwords are encrypted using your WordPress security salts.</p><p>Use one SMTP connection plugin at a time to avoid conflicting mail settings.</p></section></aside></div></div>';
@@ -120,7 +120,7 @@ function fcc_smtp_field($key, $label, $type, $value, $placeholder) {
 }
 add_action('admin_post_fcc_smtp_test', function () {
     if (!current_user_can('manage_options')) { wp_die('Access denied.', '', ['response' => 403]); }
-    if (strtoupper($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { wp_die('POST required.', '', ['response' => 405]); }
+    if (strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'] ?? ''))) !== 'POST') { wp_die('POST required.', '', ['response' => 405]); }
     check_admin_referer('fcc_smtp_test');
     $recipient = isset($_POST['recipient']) && is_string($_POST['recipient']) ? sanitize_email(wp_unslash($_POST['recipient'])) : '';
     $settings = fcc_smtp_settings(); $sent = false; $error = '';
@@ -129,7 +129,7 @@ add_action('admin_post_fcc_smtp_test', function () {
     else {
         $capture = function ($failure) use (&$error) { $error = $failure->get_error_message(); };
         add_action('wp_mail_failed', $capture);
-        $sent = wp_mail($recipient, 'Frame Crafts — SMTP connection test', "Your Frame Crafts SMTP connection test was accepted by your mail server.\n\nSent from: " . home_url());
+        $sent = wp_mail($recipient, 'IT HOME Toolkit — SMTP connection test', "Your IT HOME Toolkit SMTP connection test was accepted by your mail server.\n\nSent from: " . home_url());
         remove_action('wp_mail_failed', $capture);
     }
     // Do not put credentials or mail transport diagnostic data in URLs or logs.

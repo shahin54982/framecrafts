@@ -18,31 +18,32 @@ function fcc_submission_data($input) {
     return $data;
 }
 function fcc_validate_submission($data, $upload = null) {
-    if (!in_array($data['kind'], ['application', 'contact'], true)) { return new WP_Error('kind', 'Invalid form.'); }
-    if (!$data['name'] || strlen($data['name']) > 200) { return new WP_Error('name', 'Please enter your full name (up to 200 characters).'); }
-    if (!is_email($data['email']) || strlen($data['email']) > 254) { return new WP_Error('email', 'Please enter a valid email address.'); }
-    if (!preg_match('/^[a-zA-Z0-9-]{16,80}$/', $data['request_id'])) { return new WP_Error('request', 'Please reload the form and try again.'); }
+    if (!in_array($data['kind'], ['application', 'contact'], true)) { return new WP_Error('kind', __('Invalid form.', 'it-home-business-toolkit')); }
+    if (!$data['name'] || strlen($data['name']) > 200) { return new WP_Error('name', __('Please enter your full name (up to 200 characters).', 'it-home-business-toolkit')); }
+    if (!is_email($data['email']) || strlen($data['email']) > 254) { return new WP_Error('email', __('Please enter a valid email address.', 'it-home-business-toolkit')); }
+    if (!preg_match('/^[a-zA-Z0-9-]{16,80}$/', $data['request_id'])) { return new WP_Error('request', __('Please reload the form and try again.', 'it-home-business-toolkit')); }
     if ($data['kind'] === 'application') {
-        if (!fcc_job_open($data['job_id'])) { return new WP_Error('job', 'This position is no longer accepting applications.'); }
-        if (!preg_match('/^[+0-9()\s.\-]{6,40}$/', $data['phone']) || strlen(preg_replace('/\D/', '', $data['phone'])) < 6) { return new WP_Error('phone', 'Please enter a valid phone number.'); }
-        if (!$data['cv'] && !$upload) { return new WP_Error('cv', 'Please provide a CV / portfolio link or upload a PDF.'); }
-        if ($data['cv'] && (strlen($data['cv']) > 2000 || !wp_http_validate_url($data['cv']))) { return new WP_Error('cv', 'Please enter a valid public https:// or http:// CV / portfolio link.'); }
-        if (strlen($data['note']) > 10000) { return new WP_Error('note', 'Please shorten your cover note to 10,000 characters.'); }
+        if (!fcc_job_open($data['job_id'])) { return new WP_Error('job', __('This position is no longer accepting applications.', 'it-home-business-toolkit')); }
+        if (!preg_match('/^[+0-9()\s.\-]{6,40}$/', $data['phone']) || strlen(preg_replace('/\D/', '', $data['phone'])) < 6) { return new WP_Error('phone', __('Please enter a valid phone number.', 'it-home-business-toolkit')); }
+        if (!$data['cv'] && !$upload) { return new WP_Error('cv', __('Please provide a CV / portfolio link or upload a PDF.', 'it-home-business-toolkit')); }
+        if ($data['cv'] && (strlen($data['cv']) > 2000 || !wp_http_validate_url($data['cv']))) { return new WP_Error('cv', __('Please enter a valid public https:// or http:// CV / portfolio link.', 'it-home-business-toolkit')); }
+        if (strlen($data['note']) > 10000) { return new WP_Error('note', __('Please shorten your cover note to 10,000 characters.', 'it-home-business-toolkit')); }
     } else {
-        if (!$data['subject'] || strlen($data['subject']) > 250) { return new WP_Error('subject', 'Please enter a subject (up to 250 characters).'); }
-        if (!$data['message'] || strlen($data['message']) > 20000) { return new WP_Error('message', 'Please enter a message (up to 20,000 characters).'); }
+        if (!$data['subject'] || strlen($data['subject']) > 250) { return new WP_Error('subject', __('Please enter a subject (up to 250 characters).', 'it-home-business-toolkit')); }
+        if (!$data['message'] || strlen($data['message']) > 20000) { return new WP_Error('message', __('Please enter a message (up to 20,000 characters).', 'it-home-business-toolkit')); }
     }
     return true;
 }
 function fcc_submit() {
     nocache_headers();
-    if (strtoupper($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { wp_send_json_error(['message' => 'POST required.'], 405); }
-    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 2 * MB_IN_BYTES + 60000) { wp_send_json_error(['message' => 'The submission is too large. PDFs must be 2 MB or smaller.'], 413); }
+    if (strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'] ?? ''))) !== 'POST') { wp_send_json_error(['message' => 'POST required.'], 405); }
+    if (absint(wp_unslash($_SERVER['CONTENT_LENGTH'] ?? 0)) > 2 * MB_IN_BYTES + 60000) { wp_send_json_error(['message' => 'The submission is too large. PDFs must be 2 MB or smaller.'], 413); }
     $nonce = isset($_POST['nonce']) && is_string($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
     if (!wp_verify_nonce($nonce, 'fcc_submit')) { wp_send_json_error(['message' => 'Your form session expired. Please submit again.'], 403); }
     $data = fcc_submission_data(wp_unslash($_POST));
-    if ($data['kind'] !== 'application' && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 60000) { wp_send_json_error(['message' => 'The submission is too large.'], 413); }
+    if ($data['kind'] !== 'application' && absint(wp_unslash($_SERVER['CONTENT_LENGTH'] ?? 0)) > 60000) { wp_send_json_error(['message' => 'The submission is too large.'], 413); }
     if ($data['website'] !== '') { wp_send_json_error(['message' => 'Unable to accept this submission.'], 400); }
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- fcc_validate_cv_upload validates upload error, name, actual uploaded file, size, MIME and PDF bytes; binary data must not be text-sanitized.
     $upload = $data['kind'] === 'application' ? fcc_validate_cv_upload($_FILES['cv_file'] ?? null) : null;
     if (is_wp_error($upload)) { wp_send_json_error(['message' => $upload->get_error_message()], 422); }
     $valid = fcc_validate_submission($data, $upload);
@@ -57,12 +58,12 @@ function fcc_submit() {
         if ($time < time() - 120) { delete_option($lock); }
         wp_send_json_error(['message' => 'This submission is being processed. Please try again shortly.'], 409);
     }
-    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $ip = sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
     $rate_key = 'fcc_rate_' . hash_hmac('sha256', $ip . $data['kind'], wp_salt('auth'));
     $rate = (int) get_transient($rate_key);
     if ($rate >= 5) { delete_option($lock); wp_send_json_error(['message' => 'Too many submissions. Please try again in 10 minutes.'], 429); }
     set_transient($rate_key, $rate + 1, 10 * MINUTE_IN_SECONDS);
-    $turnstile_token = isset($_POST['turnstile_token']) && is_string($_POST['turnstile_token']) ? wp_unslash($_POST['turnstile_token']) : '';
+    $turnstile_token = isset($_POST['turnstile_token']) && is_string($_POST['turnstile_token']) ? sanitize_text_field(wp_unslash($_POST['turnstile_token'])) : '';
     $verification = fcc_verify_turnstile($turnstile_token, $data['kind']);
     if (is_wp_error($verification)) { delete_option($lock); wp_send_json_error(['message' => $verification->get_error_message(), 'verification' => true], 403); }
     $type = $data['kind'] === 'application' ? 'fcc_application' : 'fcc_enquiry';
@@ -114,11 +115,12 @@ add_action('fcc_daily_cleanup', function () {
         foreach ($ids as $id) { wp_delete_post($id, true); }
     }
     global $wpdb;
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared, bounded cron lookup of stale atomic lock options; delete_option invalidates each option cache.
     $locks = $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d LIMIT 100", $wpdb->esc_like('fcc_lock_') . '%', time() - 600));
     foreach ($locks as $lock) { delete_option($lock); }
 });
 add_filter('wp_privacy_personal_data_exporters', function ($exporters) {
-    $exporters['frame-crafts'] = ['exporter_friendly_name' => 'Frame Crafts submissions', 'callback' => 'fcc_privacy_export']; return $exporters;
+    $exporters['frame-crafts'] = ['exporter_friendly_name' => 'IT HOME Toolkit submissions', 'callback' => 'fcc_privacy_export']; return $exporters;
 });
 function fcc_privacy_entries($email, $page) {
     return get_posts(['post_type' => ['fcc_application', 'fcc_enquiry', 'fcc_outgoing'], 'post_status' => ['private', 'trash'], 'posts_per_page' => 50, 'paged' => $page,
@@ -136,12 +138,12 @@ function fcc_privacy_export($email, $page = 1) {
             $data[] = ['name' => 'Outgoing email message', 'value' => $post->post_content];
             $data[] = ['name' => 'Mail transport status', 'value' => fcc_meta($post->ID, 'mail_status')];
         }
-        $items[] = ['group_id' => 'fcc-submissions', 'group_label' => 'Frame Crafts submissions', 'item_id' => 'fcc-' . $post->ID, 'data' => $data];
+        $items[] = ['group_id' => 'fcc-submissions', 'group_label' => 'IT HOME Toolkit submissions', 'item_id' => 'fcc-' . $post->ID, 'data' => $data];
     }
     return ['data' => $items, 'done' => count($posts) < 50];
 }
 add_filter('wp_privacy_personal_data_erasers', function ($erasers) {
-    $erasers['frame-crafts'] = ['eraser_friendly_name' => 'Frame Crafts submissions', 'callback' => function ($email, $page = 1) {
+    $erasers['frame-crafts'] = ['eraser_friendly_name' => 'IT HOME Toolkit submissions', 'callback' => function ($email, $page = 1) {
         // Always take the first remaining batch because each processed record is deleted.
         $posts = fcc_privacy_entries($email, 1);
         foreach ($posts as $post) { wp_delete_post($post->ID, true); }

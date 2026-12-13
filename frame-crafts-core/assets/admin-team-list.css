@@ -1,0 +1,10 @@
+/* Portrait column only; preserve WordPress's native list-table and responsive behaviour. */
+.post-type-fcc_member .wp-list-table .column-fcc_portrait { width: 76px; }
+.post-type-fcc_member .fcc-admin-portrait-link { display: inline-block; vertical-align: top; border-radius: 6px; }
+.post-type-fcc_member .fcc-admin-portrait,
+.post-type-fcc_member .fcc-admin-portrait-placeholder {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 64px; height: 64px; max-width: 100%; border-radius: 6px;
+    object-fit: cover; background: #f0f0f1; color: #646970;
+}
+.post-type-fcc_member .fcc-admin-portrait-placeholder .dashicons { width: 28px; height: 28px; font-size: 28px; }

@@ -1,0 +1,59 @@
+IT HOME Business Toolkit - WordPress.org submission package
+Prepared: 12 December 2026 (Asia/Dhaka)
+
+Plugin name: IT HOME Business Toolkit
+Author: IT HOME
+Author URI: https://ithome.com.bd/
+WordPress.org contributor: ithomebd
+Proposed slug / text domain: it-home-business-toolkit
+Version: 1.4.2
+Package: it-home-business-toolkit-1.4.2.zip
+SHA256: a9f8ee9a47cee30e9ff890916d366ffa40d2f5eaa6d35e16442f27681d7074ae
+
+NAME CHECK
+The public WordPress.org plugin directory search returned no exact-name match.
+The official plugin_information API returned HTTP 404 for the proposed slug.
+This checks published listings only; the review team determines final name/slug availability.
+
+VALIDATION
+Official Plugin Check 2.2.0, default static and runtime checks on the installed ZIP:
+0 errors; 7 database-query performance warnings (three meta_key, three meta_value, one tax_query).
+These warnings are not hidden. They concern ordinary WordPress queries:
+- admin.php: summary counts scoped to private submission post types/status.
+- forms.php: paginated personal-data exporter filtered by email.
+- outgoing.php: request deduplication scoped to a private parent record, limited to one result.
+- render.php: optional taxonomy/category filter for frontend content.
+Large sites should assess query performance and page caching; all access controls remain enforced.
+The public visitor query loads all matching jobs/events before date/status filtering; maximum-items is applied afterward. Size the catalogue accordingly.
+
+Targeted static-analysis annotations explain reviewed cases:
+- Permission-checked PDF attachment bytes must not be HTML escaped.
+- Dynamic form attribute values are individually escaped before assembly.
+- Read-only admin list filters do not mutate state; CSV exports separately verify their nonce.
+- Email AJAX verifies the entry-specific nonce and capability in its shared helper before reading fields.
+- The CSV response stream is php://output, not a filesystem file.
+- Direct SQL is limited to prepared/static cleanup and uninstall enumeration, followed by cache-aware delete APIs.
+- Cloudflare dashboard/verification endpoints belong to the documented optional service, not remotely hosted plugin code.
+
+Regression checks on installed ZIP (all passed):
+50 core integration; 16 job visibility; 22 event slider/gallery; 27 careers/PDF/confirmations;
+14 email templates; 42 outgoing email; 30 Turnstile;
+21 slider frontend; 11 application frontend; 17 email composer frontend; 20 Turnstile lifecycle.
+Total: 270 assertions. PHP syntax and git diff whitespace checks passed.
+Mail was intercepted locally; no real recipients were contacted.
+
+PACKAGE AND MIGRATION
+The ZIP contains only the 27 plugin files, including full GPLv2 text and Poppins OFL.
+Entry point: it-home-business-toolkit/it-home-business-toolkit.php
+The source folder retains its historical frame-crafts-core name for development scripts.
+Legacy fcc_ content, metadata, role identifiers, shortcodes and Elementor widget IDs are retained.
+For an existing Frame Crafts Core site: back up, deactivate the old plugin, then activate this distribution.
+Do not activate both plugins together. No live website or GitHub release was modified by this preparation.
+
+OPTIONAL ADDITIONAL INFORMATION FOR THE SUBMISSION FORM
+IT HOME Business Toolkit provides jobs, events, team profiles, galleries and contact/application forms, with seven Elementor Free widgets and shortcode alternatives. Elementor is optional for backend and shortcode use. It includes private application/contact inboxes, private PDF CV storage and authenticated downloads, optional SMTP delivery and staff email history. Cloudflare Turnstile and SMTP are disabled until configured by an administrator. The readme documents external services, transmitted data, privacy/retention controls and bundled font licensing. Internal fcc_ identifiers are retained from an earlier client-specific implementation for compatibility. Official Plugin Check found no errors; seven metadata/taxonomy-query performance warnings are documented above.
+
+FINAL USER ACTION
+Review the WordPress.org declarations about ownership, guidelines and future obligations yourself.
+Choose the ZIP above at https://wordpress.org/plugins/developers/add/ and upload when you are ready.
+No WordPress.org submission has been made. Passing checks does not guarantee approval.

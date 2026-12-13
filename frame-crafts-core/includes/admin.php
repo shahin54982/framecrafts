@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
 add_action('admin_menu', function () {
-    add_menu_page('Frame Crafts', 'Frame Crafts', 'fcc_manage_entries', 'fcc-dashboard', 'fcc_dashboard', 'dashicons-format-image', 26);
+    add_menu_page('IT HOME Toolkit', 'IT HOME Toolkit', 'fcc_manage_entries', 'fcc-dashboard', 'fcc_dashboard', 'dashicons-format-image', 26);
     add_submenu_page('fcc-dashboard', 'Overview', 'Overview', 'fcc_manage_entries', 'fcc-dashboard', 'fcc_dashboard');
     add_submenu_page('fcc-dashboard', 'Departments', 'Departments', 'publish_fcc_jobs', 'edit-tags.php?taxonomy=fcc_department&post_type=fcc_job');
     add_submenu_page('fcc-dashboard', 'Event Categories', 'Event Categories', 'publish_fcc_events', 'edit-tags.php?taxonomy=fcc_event_category&post_type=fcc_event');
@@ -10,7 +10,7 @@ add_action('admin_menu', function () {
 });
 function fcc_dashboard() {
     if (!current_user_can('fcc_manage_entries')) { return; }
-    echo '<div class="wrap fcc-admin"><header class="fcc-admin-hero"><div><span class="fcc-eyebrow">FRAME CRAFTS · WORKSPACE</span><h1>Everything in one place.</h1><p>Manage your opportunities, events and conversations.</p></div><a class="fcc-author" href="https://ithome.com.bd/" target="_blank" rel="noopener noreferrer">Crafted by <strong>IT HOME ↗</strong></a></header>';
+    echo '<div class="wrap fcc-admin"><header class="fcc-admin-hero"><div><span class="fcc-eyebrow">IT HOME · BUSINESS TOOLKIT</span><h1>Everything in one place.</h1><p>Manage your opportunities, events and conversations.</p></div><a class="fcc-author" href="https://ithome.com.bd/" target="_blank" rel="noopener noreferrer">Crafted by <strong>IT HOME ↗</strong></a></header>';
     echo '<section class="fcc-stat-grid" aria-label="Workspace summary">';
     foreach (['fcc_job' => ['Jobs', 'businessperson', 'Manage positions'], 'fcc_event' => ['Events', 'calendar-alt', 'Manage events'], 'fcc_application' => ['Applications', 'id-alt', 'Review applications'], 'fcc_enquiry' => ['Contact Inbox', 'email-alt', 'Open inbox']] as $type => [$label, $icon, $action]) {
         $count = wp_count_posts($type); $total = (int) (($count->publish ?? 0) + ($count->private ?? 0) + ($count->draft ?? 0) + ($count->pending ?? 0) + ($count->future ?? 0));
@@ -23,7 +23,7 @@ function fcc_dashboard() {
         if (!current_user_can($cap)) { continue; }
         echo '<a class="fcc-quick-action" href="' . esc_url(admin_url($url)) . '"><span class="dashicons dashicons-' . esc_attr($icon) . '" aria-hidden="true"></span><span><strong>' . esc_html($label) . '</strong><small>' . esc_html($description) . '</small></span><span aria-hidden="true">→</span></a>';
     }
-    echo '</div></section><section class="fcc-panel fcc-setup-panel"><span class="fcc-eyebrow">YOUR WEBSITE</span><h2>Ready for Elementor Free</h2><p>Find all seven widgets under <strong>Frame Crafts</strong> in the Elementor editor.</p><div class="fcc-widget-tags"><span>Job Listings</span><span>Featured Event</span><span>Events Grid</span><span>Event Gallery</span><span>Gallery + Lightbox</span><span>Contact Form</span><span>Team</span></div><p>Set your notification emails before accepting applications and enquiries.</p>';
+    echo '</div></section><section class="fcc-panel fcc-setup-panel"><span class="fcc-eyebrow">YOUR WEBSITE</span><h2>Ready for Elementor Free</h2><p>Find all nine widgets under <strong>IT HOME Toolkit</strong> in the Elementor editor.</p><div class="fcc-widget-tags"><span>Job Listings</span><span>Featured Event</span><span>Events Grid</span><span>Event Gallery</span><span>Gallery + Lightbox</span><span>Contact Form</span><span>Team</span><span>Icon Box</span><span>Blog Posts</span></div><p>Set your notification emails before accepting applications and enquiries.</p>';
     if (current_user_can('manage_options')) { echo '<a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=fcc-settings')) . '">Configure notifications →</a>'; }
     echo '</section></div>';
     foreach (['fcc_application' => ['Recent applications', 'No applications yet', 'New applications will appear here when someone applies.'], 'fcc_enquiry' => ['Recent enquiries', 'Your inbox is clear', 'Messages from your contact form will appear here.']] as $type => [$label, $empty, $description]) {
@@ -34,7 +34,7 @@ function fcc_dashboard() {
             echo '<div class="fcc-recent-list">';
             foreach ($recent as $post) {
                 $status = fcc_meta($post->ID, 'entry_status', 'new');
-                echo '<a class="fcc-recent-row" href="' . esc_url(get_edit_post_link($post->ID, 'raw')) . '"><span class="fcc-avatar" aria-hidden="true">' . esc_html(wp_html_excerpt(fcc_meta($post->ID, 'name', '?'), 1, '')) . '</span><span class="fcc-recent-person"><strong>' . esc_html(fcc_meta($post->ID, 'name')) . '</strong><small>' . esc_html(fcc_meta($post->ID, $type === 'fcc_application' ? 'job_title' : 'subject')) . '</small></span>' . fcc_admin_badge($status) . '<time>' . esc_html(get_the_date('M j, Y', $post)) . '</time><span aria-hidden="true">↗</span></a>';
+                echo '<a class="fcc-recent-row" href="' . esc_url(get_edit_post_link($post->ID, 'raw')) . '"><span class="fcc-avatar" aria-hidden="true">' . esc_html(wp_html_excerpt(fcc_meta($post->ID, 'name', '?'), 1, '')) . '</span><span class="fcc-recent-person"><strong>' . esc_html(fcc_meta($post->ID, 'name')) . '</strong><small>' . esc_html(fcc_meta($post->ID, $type === 'fcc_application' ? 'job_title' : 'subject')) . '</small></span>' . wp_kses_post(fcc_admin_badge($status)) . '<time>' . esc_html(get_the_date('M j, Y', $post)) . '</time><span aria-hidden="true">↗</span></a>';
             }
             echo '</div>';
         }
@@ -44,7 +44,7 @@ function fcc_dashboard() {
     foreach (['Jobs' => '[fcc_jobs]', 'Featured event' => '[fcc_featured event_id="123"]', 'Event grid' => '[fcc_events scope="upcoming"]', 'Event gallery' => '[fcc_gallery event_id="123"]', 'Image gallery' => '[fcc_images images="21,22,23"]', 'Contact form' => '[fcc_contact]'] as $label => $code) {
         echo '<div><strong>' . esc_html($label) . '</strong><code>' . esc_html($code) . '</code></div>';
     }
-    echo '</div></details><footer class="fcc-admin-footer"><span>Frame Crafts Core · ' . esc_html(FCC_VERSION) . '</span><span>Designed &amp; developed by <a href="https://ithome.com.bd/" target="_blank" rel="noopener noreferrer">IT HOME</a></span></footer></div>';
+    echo '</div></details><footer class="fcc-admin-footer"><span>IT HOME Business Toolkit · ' . esc_html(FCC_VERSION) . '</span><span>Designed &amp; developed by <a href="https://ithome.com.bd/" target="_blank" rel="noopener noreferrer">IT HOME</a></span></footer></div>';
 }
 function fcc_entry_count($type, $status) {
     $query = new WP_Query(['post_type' => $type, 'post_status' => 'private', 'posts_per_page' => 1, 'fields' => 'ids', 'meta_key' => '_fcc_entry_status', 'meta_value' => $status]);
@@ -64,8 +64,10 @@ function fcc_admin_menu_target($screen = null) {
     if ($taxonomy === 'fcc_event_category') { return 'edit-tags.php?taxonomy=fcc_event_category&post_type=fcc_event'; }
     if (in_array($screen->post_type ?? '', ['fcc_job', 'fcc_event', 'fcc_member', 'fcc_application', 'fcc_enquiry'], true)) { return 'edit.php?post_type=' . $screen->post_type; }
     if ($screen->id === 'toplevel_page_fcc-dashboard') { return 'fcc-dashboard'; }
-    if ($screen->id === 'frame-crafts_page_fcc-settings') { return 'fcc-settings'; }
-    if ($screen->id === 'frame-crafts_page_fcc-smtp') { return 'fcc-smtp'; }
+    // WordPress derives the screen prefix from the translated menu title.
+    foreach (['fcc-settings', 'fcc-smtp'] as $page) {
+        if (str_ends_with($screen->id, '_page_' . $page)) { return $page; }
+    }
     return '';
 }
 add_filter('parent_file', function ($parent) { return fcc_admin_menu_target() ? 'fcc-dashboard' : $parent; }, 100);
@@ -120,6 +122,34 @@ add_action('save_post', function ($id, $post) {
     if (!empty($_POST['fcc_retry_email'])) { fcc_notify($id); }
     if ($post->post_type === 'fcc_application' && !empty($_POST['fcc_retry_confirmation'])) { fcc_confirm_application($id, true); }
 }, 20, 2);
+add_filter('manage_fcc_member_posts_columns', function ($columns) {
+    $result = [];
+    foreach ($columns as $key => $label) {
+        $result[$key] = $label;
+        if ($key === 'cb') { $result['fcc_portrait'] = __('Photo', 'it-home-business-toolkit'); }
+    }
+    return $result;
+});
+add_action('manage_fcc_member_posts_custom_column', function ($column, $id) {
+    if ($column !== 'fcc_portrait') { return; }
+    $image = get_the_post_thumbnail($id, [64, 64], ['class' => 'fcc-admin-portrait', 'alt' => '', 'loading' => 'lazy']);
+    $edit = current_user_can('edit_post', $id) ? get_edit_post_link($id, 'raw') : '';
+    if ($edit) {
+        // translators: %s: team member name.
+        echo '<a class="fcc-admin-portrait-link" href="' . esc_url($edit) . '" aria-label="' . esc_attr(sprintf(__('Edit %s', 'it-home-business-toolkit'), get_the_title($id))) . '">';
+    }
+    if ($image) { echo wp_kses_post($image); }
+    else {
+        echo '<span class="fcc-admin-portrait-placeholder"><span class="dashicons dashicons-admin-users" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html__('No photo', 'it-home-business-toolkit') . '</span></span>';
+    }
+    if ($edit) { echo '</a>'; }
+}, 10, 2);
+add_action('admin_enqueue_scripts', function () {
+    $screen = get_current_screen();
+    if ($screen && $screen->base === 'edit' && $screen->post_type === 'fcc_member') {
+        wp_enqueue_style('fcc-admin-team-list', FCC_URL . 'assets/admin-team-list.css', [], FCC_VERSION);
+    }
+});
 foreach (['fcc_application', 'fcc_enquiry'] as $type) {
     add_filter('manage_' . $type . '_posts_columns', function ($columns) use ($type) {
         $result = ['cb' => $columns['cb'], 'title' => $type === 'fcc_application' ? 'Applicant' : 'Name / Subject', 'fcc_email' => 'Email'];
@@ -127,13 +157,15 @@ foreach (['fcc_application', 'fcc_enquiry'] as $type) {
         return $result + ['fcc_entry_status' => 'Status', 'fcc_email_status' => 'Notification', 'date' => 'Received'];
     });
     add_action('manage_' . $type . '_posts_custom_column', function ($column, $id) {
-        if (in_array($column, ['fcc_entry_status', 'fcc_email_status'], true)) { echo fcc_admin_badge(fcc_meta($id, substr($column, 4), $column === 'fcc_entry_status' ? 'new' : 'pending')); }
+        if (in_array($column, ['fcc_entry_status', 'fcc_email_status'], true)) { echo wp_kses_post(fcc_admin_badge(fcc_meta($id, substr($column, 4), $column === 'fcc_entry_status' ? 'new' : 'pending'))); }
         elseif (str_starts_with($column, 'fcc_')) { echo esc_html(fcc_meta($id, substr($column, 4))); }
     }, 10, 2);
 }
 function fcc_admin_filter_values() {
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only, capability-restricted list filters. Export separately verifies fcc_export before using these values.
     return ['status' => isset($_GET['fcc_status']) && is_scalar($_GET['fcc_status']) ? sanitize_key($_GET['fcc_status']) : '',
         'job' => isset($_GET['fcc_job']) && is_scalar($_GET['fcc_job']) ? absint($_GET['fcc_job']) : 0];
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended
 }
 add_action('restrict_manage_posts', function ($type) {
     if (!in_array($type, ['fcc_application', 'fcc_enquiry'], true) || !current_user_can('fcc_manage_entries')) { return; }
@@ -149,6 +181,7 @@ add_action('restrict_manage_posts', function ($type) {
         echo '</select>';
     }
     $args = ['action' => 'fcc_export', 'type' => $type, 'fcc_status' => $values['status'], 'fcc_job' => $values['job']];
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only sanitized filters used to build a nonce-protected export link.
     foreach (['s', 'm', 'post_status'] as $key) { if (isset($_GET[$key]) && is_scalar($_GET[$key])) { $args[$key] = sanitize_text_field(wp_unslash($_GET[$key])); } }
     echo '<a class="button" style="margin-right:8px" href="' . esc_url(wp_nonce_url(add_query_arg($args, admin_url('admin-post.php')), 'fcc_export')) . '">Export filtered CSV</a>';
 });
@@ -185,6 +218,7 @@ add_action('admin_post_fcc_export', function () {
         }
         $args['paged']++;
     } while (count($posts) === 200);
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing the php://output CSV response stream, not a filesystem file.
     fclose($out); exit;
 });
 add_action('admin_init', function () {

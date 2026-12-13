@@ -1,10 +1,10 @@
-# Frame Crafts Core
+# IT HOME Business Toolkit
 
-WordPress plugin for Frame Crafts, developed by [IT HOME](https://ithome.com.bd/).
+WordPress business toolkit developed by [IT HOME](https://ithome.com.bd/).
 
-Manage jobs, events, team members, job applications and contact enquiries from WordPress. Seven Elementor Free widgets provide the frontend, including galleries with lightboxes. Elementor Pro is not required.
+Manage jobs, events, team members, job applications and contact enquiries from WordPress. Nine Elementor Free widgets provide the frontend, including galleries with lightboxes. Elementor Pro is not required.
 
-Current version: **1.4.1**.
+Current version: **1.5.0**.
 
 ## Requirements
 
@@ -113,7 +113,7 @@ From the repository root:
 php tools/package.php
 ```
 
-The current packaging script creates `frame-crafts-core-1.4.1.zip` containing only the plugin folder. It excludes development tools, local WordPress files and test data. Update the plugin header, `FCC_VERSION`, stable tag, changelog and package filename together for a new release. Generated ZIPs are ignored by Git and can be attached to GitHub Releases.
+The source directory retains its historical name for development scripts. The public ZIP uses the `it-home-business-toolkit` folder and entry point. The current packaging script creates `it-home-business-toolkit-1.5.0.zip` containing only the plugin folder. It excludes development tools, local WordPress files and test data. Update the plugin header, `FCC_VERSION`, stable tag, changelog together (the package filename is derived automatically) for a new release. Generated ZIPs are ignored by Git and can be attached to GitHub Releases.
 
 The committed CSS and JavaScript are the distributable assets; no npm build is needed. `tools/build-css.cjs` is a legacy reference-import script with a local source path. Do not run it for releases: it would overwrite later stylesheet additions.
 
@@ -136,3 +136,21 @@ Use PHP linting and JavaScript syntax checks for changed files before packaging.
 ## License
 
 [GPL-2.0-or-later](frame-crafts-core/LICENSE.txt). Bundled Poppins fonts use the [SIL Open Font License](frame-crafts-core/assets/fonts/OFL.txt).
+
+## WordPress.org submission
+
+Public name: **IT HOME Business Toolkit**. Proposed slug and text domain: `it-home-business-toolkit`. Author: **IT HOME**. WordPress.org contributor: `ithomebd`.
+
+The distribution preserves legacy `fcc_` data identifiers and Elementor widget names. For an existing Frame Crafts Core site, back up first, deactivate the old plugin and activate the new distribution. Do not activate both together.
+
+Run official Plugin Check on the generated ZIP before submission. Cloudflare Turnstile findings are individually documented service-integration false positives; metadata-query performance warnings require attention on large sites. Approval is determined by the WordPress.org review team.
+
+### ITH Icon Box
+
+In Elementor, open **IT HOME Toolkit → ITH Icon Box**. The icon and title share the first row, with description spanning the full second row, aligned with the icon-side edge. Native Elementor Free icon/view/shape, title, description, link, heading tag, typography, colors and hover controls are retained. Style → Card controls background, padding, minimum height, border, radius and shadow.
+
+Team Members administration includes a Photo column showing each member's Featured Image. Click a portrait to edit the member; missing images show a placeholder.
+
+### ITH Blog Posts
+
+Eight blog layouts and four presets, responsive styling, public-post queries, category filters and independent numbered/Load More pagination. Uses WordPress Posts; no new content type or external service. Settings/SMTP screen styling also works with the renamed menu.
