@@ -2,9 +2,9 @@
 
 WordPress business toolkit developed by [IT HOME](https://ithome.com.bd/).
 
-Manage jobs, events, team members, job applications and contact enquiries from WordPress. Nine Elementor Free widgets provide the frontend, including galleries with lightboxes. Elementor Pro is not required.
+Manage jobs, events, team members, job applications, contact enquiries and investor inquiries from WordPress. Eleven Elementor Free widgets provide the frontend, including galleries with lightboxes. Elementor Pro is not required.
 
-Current version: **1.5.0**.
+Current version: **1.6.0**.
 
 ## Requirements
 
@@ -113,7 +113,7 @@ From the repository root:
 php tools/package.php
 ```
 
-The source directory retains its historical name for development scripts. The public ZIP uses the `it-home-business-toolkit` folder and entry point. The current packaging script creates `it-home-business-toolkit-1.5.0.zip` containing only the plugin folder. It excludes development tools, local WordPress files and test data. Update the plugin header, `FCC_VERSION`, stable tag, changelog together (the package filename is derived automatically) for a new release. Generated ZIPs are ignored by Git and can be attached to GitHub Releases.
+The source directory retains its historical name for development scripts. The public ZIP uses the `it-home-business-toolkit` folder and entry point. The current packaging script creates `it-home-business-toolkit-1.6.0.zip` containing only the plugin folder. It excludes development tools, local WordPress files and test data. Update the plugin header, `FCC_VERSION`, stable tag, changelog together (the package filename is derived automatically) for a new release. Generated ZIPs are ignored by Git and can be attached to GitHub Releases.
 
 The committed CSS and JavaScript are the distributable assets; no npm build is needed. `tools/build-css.cjs` is a legacy reference-import script with a local source path. Do not run it for releases: it would overwrite later stylesheet additions.
 

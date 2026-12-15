@@ -4,7 +4,7 @@ Tags: elementor, jobs, events, gallery, team
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,13 @@ Use an Elementor outer container around 1352px wide and normal page spacing. Hea
 Avoid applying transforms or motion effects to a jobs widget's ancestors because fixed-position dialogs can become relative to transformed containers.
 
 == Changelog ==
+
+= 1.6.0 =
+* Added Partnership Cards and Investor Inquiry widgets with linked interest selection.
+* Added a private Investor Inbox with notifications, SMTP replies and email history. Investor Inquiry uses the existing Turnstile settings.
+= 1.5.1 =
+Fixed mobile Team grid clipping inside Elementor containers with side margins. Constrained widget/grid/trigger widths, allowed long headings and member text to wrap, and kept placeholder portraits within their square frame. Existing responsive column choices are preserved.
+
 = 1.5.0 =
 Added ITH Blog Posts with eight layouts, four presets, responsive style/content/query controls, category filtering, numbered pagination and Load More. Only public published posts without passwords are shown. Fixed Settings/SMTP screen detection after the plugin menu rebrand, restoring scoped styling and active menu selection.
 

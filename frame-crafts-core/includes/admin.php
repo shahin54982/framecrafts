@@ -14,7 +14,7 @@ function fcc_dashboard() {
     echo '<section class="fcc-stat-grid" aria-label="Workspace summary">';
     foreach (['fcc_job' => ['Jobs', 'businessperson', 'Manage positions'], 'fcc_event' => ['Events', 'calendar-alt', 'Manage events'], 'fcc_application' => ['Applications', 'id-alt', 'Review applications'], 'fcc_enquiry' => ['Contact Inbox', 'email-alt', 'Open inbox']] as $type => [$label, $icon, $action]) {
         $count = wp_count_posts($type); $total = (int) (($count->publish ?? 0) + ($count->private ?? 0) + ($count->draft ?? 0) + ($count->pending ?? 0) + ($count->future ?? 0));
-        $is_inbox = in_array($type, ['fcc_application', 'fcc_enquiry'], true);
+        $is_inbox = in_array($type, ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true);
         $detail = $is_inbox ? fcc_entry_count($type, 'new') . ' new to review' : ($type === 'fcc_job' ? count(fcc_query('jobs')) . ' accepting applications' : count(fcc_query('events', ['scope' => 'upcoming'])) . ' upcoming or ongoing');
         echo '<a class="fcc-stat-card" href="' . esc_url(admin_url('edit.php?post_type=' . $type)) . '"><div class="fcc-stat-top"><span class="fcc-stat-label">' . esc_html($label) . '</span><span class="dashicons dashicons-' . esc_attr($icon) . '" aria-hidden="true"></span></div><strong class="fcc-stat-number">' . esc_html(number_format_i18n($total)) . '</strong><span class="fcc-stat-detail">' . esc_html($detail) . '</span><span class="fcc-card-link">' . esc_html($action) . ' <span aria-hidden="true">↗</span></span></a>';
     }
@@ -62,7 +62,7 @@ function fcc_admin_menu_target($screen = null) {
     $taxonomy = $screen->taxonomy ?? '';
     if ($taxonomy === 'fcc_department') { return 'edit-tags.php?taxonomy=fcc_department&post_type=fcc_job'; }
     if ($taxonomy === 'fcc_event_category') { return 'edit-tags.php?taxonomy=fcc_event_category&post_type=fcc_event'; }
-    if (in_array($screen->post_type ?? '', ['fcc_job', 'fcc_event', 'fcc_member', 'fcc_application', 'fcc_enquiry'], true)) { return 'edit.php?post_type=' . $screen->post_type; }
+    if (in_array($screen->post_type ?? '', ['fcc_job', 'fcc_event', 'fcc_member', 'fcc_application', 'fcc_enquiry', 'fcc_investor'], true)) { return 'edit.php?post_type=' . $screen->post_type; }
     if ($screen->id === 'toplevel_page_fcc-dashboard') { return 'fcc-dashboard'; }
     // WordPress derives the screen prefix from the translated menu title.
     foreach (['fcc-settings', 'fcc-smtp'] as $page) {
@@ -80,19 +80,20 @@ add_action('admin_menu', function () {
     global $submenu;
     if (empty($submenu['fcc-dashboard'])) { return; }
     $ordered = []; $remaining = $submenu['fcc-dashboard'];
-    foreach (['fcc-dashboard', 'edit.php?post_type=fcc_job', 'edit-tags.php?taxonomy=fcc_department&post_type=fcc_job', 'edit.php?post_type=fcc_event', 'edit-tags.php?taxonomy=fcc_event_category&post_type=fcc_event', 'edit.php?post_type=fcc_member', 'edit.php?post_type=fcc_application', 'edit.php?post_type=fcc_enquiry', 'fcc-settings', 'fcc-smtp'] as $slug) {
+    foreach (['fcc-dashboard', 'edit.php?post_type=fcc_job', 'edit-tags.php?taxonomy=fcc_department&post_type=fcc_job', 'edit.php?post_type=fcc_event', 'edit-tags.php?taxonomy=fcc_event_category&post_type=fcc_event', 'edit.php?post_type=fcc_member', 'edit.php?post_type=fcc_application', 'edit.php?post_type=fcc_enquiry', 'edit.php?post_type=fcc_investor', 'fcc-settings', 'fcc-smtp'] as $slug) {
         foreach ($remaining as $index => $item) { if ($item[2] === $slug) { $ordered[] = $item; unset($remaining[$index]); } }
     }
     $submenu['fcc-dashboard'] = array_merge($ordered, array_values($remaining));
 }, 999);
 function fcc_entry_statuses($type) {
+    if ($type === 'fcc_investor') { return ['new' => 'New', 'reviewing' => 'In Review', 'replied' => 'Replied', 'closed' => 'Closed']; }
     return $type === 'fcc_application' ? ['new' => 'New', 'reviewing' => 'Reviewing', 'shortlisted' => 'Shortlisted', 'hired' => 'Hired', 'rejected' => 'Rejected'] : ['new' => 'New', 'read' => 'Read', 'replied' => 'Replied', 'archived' => 'Archived'];
 }
 function fcc_entry_box($post) {
     if (!current_user_can('fcc_manage_entries')) { return; }
     wp_nonce_field('fcc_entry', 'fcc_entry_nonce');
     echo '<table class="form-table">';
-    foreach (['name' => 'Full Name', 'email' => 'Email', 'phone' => 'Phone', 'job_title' => 'Applied Position', 'cv' => 'CV / Portfolio Link', 'note' => 'Cover Note', 'subject' => 'Subject', 'message' => 'Message'] as $key => $label) {
+    foreach (['name' => 'Full Name', 'email' => 'Email', 'phone' => 'Phone', 'job_title' => 'Applied Position', 'cv' => 'CV / Portfolio Link', 'note' => 'Cover Note', 'subject' => ($post->post_type === 'fcc_investor' ? 'Area of Interest' : 'Subject'), 'organization' => 'Organization / Fund Name', 'message' => 'Message'] as $key => $label) {
         $value = fcc_meta($post->ID, $key); if ($value === '') { continue; }
         echo '<tr><th>' . esc_html($label) . '</th><td style="white-space:pre-wrap;overflow-wrap:anywhere">';
         if ($key === 'cv') { echo '<a target="_blank" rel="noopener noreferrer" href="' . esc_url($value, ['https', 'http']) . '">' . esc_html($value) . '</a>'; }
@@ -113,7 +114,7 @@ function fcc_entry_box($post) {
     echo '<p>' . esc_html(fcc_meta($post->ID, 'email_error')) . '</p><p>“Accepted” means the mail transport accepted the message; it does not confirm delivery to the recipient.</p><label><input type="checkbox" name="fcc_retry_email" value="1"> Send notification again when updating</label></td></tr></table><p>Use Update to save status and internal notes. Use the Send Email panel below to write to this person. Accepted contact replies set the enquiry status to Replied; application workflow status is not changed.</p>';
 }
 add_action('save_post', function ($id, $post) {
-    if (!in_array($post->post_type, ['fcc_application', 'fcc_enquiry'], true) || wp_is_post_revision($id) || (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)) { return; }
+    if (!in_array($post->post_type, ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true) || wp_is_post_revision($id) || (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)) { return; }
     if (!current_user_can('fcc_manage_entries') || !current_user_can('edit_post', $id) || empty($_POST['fcc_entry_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['fcc_entry_nonce'])), 'fcc_entry')) { return; }
     $status = isset($_POST['fcc_entry_status']) && is_scalar($_POST['fcc_entry_status']) ? sanitize_key($_POST['fcc_entry_status']) : 'new';
     if (isset(fcc_entry_statuses($post->post_type)[$status])) { update_post_meta($id, '_fcc_entry_status', $status); }
@@ -150,7 +151,7 @@ add_action('admin_enqueue_scripts', function () {
         wp_enqueue_style('fcc-admin-team-list', FCC_URL . 'assets/admin-team-list.css', [], FCC_VERSION);
     }
 });
-foreach (['fcc_application', 'fcc_enquiry'] as $type) {
+foreach (['fcc_application', 'fcc_enquiry', 'fcc_investor'] as $type) {
     add_filter('manage_' . $type . '_posts_columns', function ($columns) use ($type) {
         $result = ['cb' => $columns['cb'], 'title' => $type === 'fcc_application' ? 'Applicant' : 'Name / Subject', 'fcc_email' => 'Email'];
         if ($type === 'fcc_application') { $result['fcc_job_title'] = 'Position'; }
@@ -168,7 +169,7 @@ function fcc_admin_filter_values() {
     // phpcs:enable WordPress.Security.NonceVerification.Recommended
 }
 add_action('restrict_manage_posts', function ($type) {
-    if (!in_array($type, ['fcc_application', 'fcc_enquiry'], true) || !current_user_can('fcc_manage_entries')) { return; }
+    if (!in_array($type, ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true) || !current_user_can('fcc_manage_entries')) { return; }
     $values = fcc_admin_filter_values();
     echo '<select name="fcc_status" aria-label="Filter by workflow status"><option value="">All statuses</option>';
     foreach (fcc_entry_statuses($type) as $key => $label) { echo '<option value="' . esc_attr($key) . '" ' . selected($values['status'], $key, false) . '>' . esc_html($label) . '</option>'; }
@@ -186,7 +187,7 @@ add_action('restrict_manage_posts', function ($type) {
     echo '<a class="button" style="margin-right:8px" href="' . esc_url(wp_nonce_url(add_query_arg($args, admin_url('admin-post.php')), 'fcc_export')) . '">Export filtered CSV</a>';
 });
 add_action('pre_get_posts', function ($query) {
-    if (!is_admin() || !$query->is_main_query() || !in_array($query->get('post_type'), ['fcc_application', 'fcc_enquiry'], true)) { return; }
+    if (!is_admin() || !$query->is_main_query() || !in_array($query->get('post_type'), ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true)) { return; }
     $filters = fcc_admin_filter_values(); $meta = [];
     if ($filters['status']) { $meta[] = ['key' => '_fcc_entry_status', 'value' => $filters['status']]; }
     if ($filters['job']) { $meta[] = ['key' => '_fcc_job_id', 'value' => $filters['job']]; }
@@ -200,7 +201,7 @@ add_action('admin_post_fcc_export', function () {
     if (!current_user_can('fcc_manage_entries')) { wp_die('Access denied.', '', ['response' => 403]); }
     check_admin_referer('fcc_export');
     $type = isset($_GET['type']) && is_string($_GET['type']) ? sanitize_key($_GET['type']) : '';
-    if (!in_array($type, ['fcc_application', 'fcc_enquiry'], true)) { wp_die('Invalid export.'); }
+    if (!in_array($type, ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true)) { wp_die('Invalid export.'); }
     $filters = fcc_admin_filter_values();
     $args = ['post_type' => $type, 'post_status' => ['private'], 'posts_per_page' => 200, 'paged' => 1, 'orderby' => 'ID', 'order' => 'ASC', 'suppress_filters' => false];
     if ($filters['status']) { $args['meta_query'][] = ['key' => '_fcc_entry_status', 'value' => $filters['status']]; }
@@ -227,7 +228,7 @@ add_action('admin_init', function () {
 function fcc_sanitize_settings($input) {
     $old = fcc_settings(); $result = $old;
     if (!is_array($input)) { return $old; }
-    foreach (['hr_email', 'contact_email', 'sender_email'] as $key) {
+    foreach (['hr_email', 'contact_email', 'investor_email', 'sender_email'] as $key) {
         $value = isset($input[$key]) && is_string($input[$key]) ? sanitize_email($input[$key]) : '';
         if (is_email($value) || ($key === 'sender_email' && !$value)) { $result[$key] = $value; }
         else { add_settings_error('fcc_settings', $key, 'Please enter a valid ' . str_replace('_', ' ', $key) . '.'); }
@@ -248,7 +249,7 @@ function fcc_settings_page() {
     echo '<div class="wrap fcc-admin"><header class="fcc-admin-page-header"><div><span class="fcc-eyebrow">PREFERENCES</span><h1>Settings</h1><p>Set up notifications, messages and data preferences.</p></div><a class="button" href="' . esc_url(admin_url('admin.php?page=fcc-smtp')) . '">SMTP Settings ↗</a></header>'; settings_errors('general'); settings_errors('fcc_settings');
     echo '<form action="options.php" method="post">'; settings_fields('fcc_settings_group');
     $groups = [
-        'Notifications' => ['hr_email' => 'HR notification email', 'contact_email' => 'Contact notification email', 'sender_name' => 'Sender name', 'sender_email' => 'Sender email (optional)', 'hr_subject' => 'Application email subject', 'contact_subject' => 'Contact email subject'],
+        'Notifications' => ['hr_email' => 'HR notification email', 'contact_email' => 'Contact notification email', 'investor_email' => 'Investor notification email', 'sender_name' => 'Sender name', 'sender_email' => 'Sender email (optional)', 'hr_subject' => 'Application email subject', 'contact_subject' => 'Contact email subject'],
         'Applicant confirmations' => ['confirmation_subject' => 'Confirmation email subject', 'confirmation_message' => 'Confirmation email message'],
         'Confirmation messages' => ['application_success' => 'Application success message', 'contact_success' => 'Contact success message'],
         'Data & privacy' => ['retention_days' => 'Submission retention (days)'],
@@ -280,11 +281,11 @@ add_action('admin_enqueue_scripts', function () {
     }
 });
 add_filter('wp_insert_post_data', function ($data) {
-    if (in_array($data['post_type'], ['fcc_application', 'fcc_enquiry', 'fcc_outgoing'], true) && $data['post_status'] !== 'trash') { $data['post_status'] = 'private'; }
+    if (in_array($data['post_type'], ['fcc_application', 'fcc_enquiry', 'fcc_investor', 'fcc_outgoing'], true) && $data['post_status'] !== 'trash') { $data['post_status'] = 'private'; }
     return $data;
 });
 add_filter('posts_search', function ($search, $query) {
-    if (!is_admin() || !current_user_can('fcc_manage_entries') || !$query->get('s') || !in_array($query->get('post_type'), ['fcc_application', 'fcc_enquiry'], true)) { return $search; }
+    if (!is_admin() || !current_user_can('fcc_manage_entries') || !$query->get('s') || !in_array($query->get('post_type'), ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true)) { return $search; }
     global $wpdb;
     $like = '%' . $wpdb->esc_like($query->get('s')) . '%';
     return $wpdb->prepare(" AND ({$wpdb->posts}.post_title LIKE %s OR EXISTS (SELECT 1 FROM {$wpdb->postmeta} fcc_search WHERE fcc_search.post_id = {$wpdb->posts}.ID AND fcc_search.meta_key IN ('_fcc_name','_fcc_email','_fcc_phone','_fcc_job_title','_fcc_subject') AND fcc_search.meta_value LIKE %s)) ", $like, $like);

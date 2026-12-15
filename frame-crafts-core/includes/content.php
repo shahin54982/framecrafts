@@ -40,7 +40,7 @@ function fcc_register_content() {
             'capabilities' => ['manage_terms' => 'publish_' . $info[0] . 's', 'edit_terms' => 'publish_' . $info[0] . 's', 'delete_terms' => 'publish_' . $info[0] . 's', 'assign_terms' => 'edit_' . $info[0] . 's'],
         ]);
     }
-    foreach (['fcc_application' => 'Applications', 'fcc_enquiry' => 'Contact Inbox'] as $type => $label) {
+    foreach (['fcc_application' => 'Applications', 'fcc_enquiry' => 'Contact Inbox', 'fcc_investor' => 'Investor Inbox'] as $type => $label) {
         register_post_type($type, [
             'labels' => ['name' => $label, 'singular_name' => $type === 'fcc_application' ? 'Application' : 'Enquiry'],
             'public' => false, 'publicly_queryable' => false, 'exclude_from_search' => true,
@@ -87,7 +87,7 @@ add_action('add_meta_boxes', function () {
     foreach (['fcc_job', 'fcc_event', 'fcc_member'] as $type) {
         add_meta_box('fcc-details', 'IT HOME Toolkit Details', 'fcc_content_box', $type, 'normal', 'high');
     }
-    foreach (['fcc_application', 'fcc_enquiry'] as $type) {
+    foreach (['fcc_application', 'fcc_enquiry', 'fcc_investor'] as $type) {
         add_meta_box('fcc-entry', 'Submission Details', 'fcc_entry_box', $type, 'normal', 'high');
     }
 });

@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) { exit; }
 
 function fcc_can_email_entry($id) {
     return current_user_can('fcc_manage_entries') && current_user_can('edit_post', $id)
-        && in_array(get_post_type($id), ['fcc_application', 'fcc_enquiry'], true) && get_post_status($id) === 'private';
+        && in_array(get_post_type($id), ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true) && get_post_status($id) === 'private';
 }
 function fcc_outgoing_result($post) {
     return ['id' => $post->ID, 'status' => fcc_meta($post->ID, 'mail_status', 'pending'), 'error' => fcc_meta($post->ID, 'mail_error')];
@@ -34,7 +34,7 @@ function fcc_send_entry_email($id, $subject, $message, $request_id) {
         if (!add_post_meta($mail_id, '_fcc_mail_request', $hash, true)) { wp_delete_post($mail_id, true); return new WP_Error('save', __('The email request could not be saved. No email was sent.', 'it-home-business-toolkit')); }
         foreach (['email' => $recipient, 'mail_status' => 'pending', 'mail_from' => $smtp['from_email'], 'mail_from_name' => $smtp['from_name'], 'mail_staff' => $user->display_name] as $key => $value) { update_post_meta($mail_id, '_fcc_' . $key, sanitize_text_field($value)); }
         $settings = fcc_settings();
-        $reply_to = $settings[get_post_type($id) === 'fcc_application' ? 'hr_email' : 'contact_email'];
+        $reply_to = $settings[get_post_type($id) === 'fcc_application' ? 'hr_email' : (get_post_type($id) === 'fcc_investor' ? 'investor_email' : 'contact_email')];
         $headers = ['Content-Type: text/html; charset=UTF-8', 'Reply-To: ' . sanitize_email(is_email($reply_to) ? $reply_to : $smtp['from_email'])];
         $error = ''; $capture = function ($failure) use (&$error) { $error = $failure->get_error_message(); };
         add_action('wp_mail_failed', $capture);
@@ -43,7 +43,7 @@ function fcc_send_entry_email($id, $subject, $message, $request_id) {
         finally { remove_action('wp_mail_failed', $capture); }
         update_post_meta($mail_id, '_fcc_mail_status', $sent ? 'accepted' : 'failed');
         update_post_meta($mail_id, '_fcc_mail_error', $sent ? '' : substr(sanitize_text_field($error ?: 'Mail transport did not accept this email.'), 0, 1000));
-        if ($sent && get_post_type($id) === 'fcc_enquiry') { update_post_meta($id, '_fcc_entry_status', 'replied'); }
+        if ($sent && in_array(get_post_type($id), ['fcc_enquiry', 'fcc_investor'], true) && fcc_meta($id, 'entry_status') !== 'closed') { update_post_meta($id, '_fcc_entry_status', 'replied'); }
         return fcc_outgoing_result(get_post($mail_id));
     } finally { delete_option($lock); }
 }
@@ -73,7 +73,7 @@ function fcc_email_history_html($id, $page = 1) {
     return ob_get_clean();
 }
 add_action('add_meta_boxes', function () {
-    foreach (['fcc_application', 'fcc_enquiry'] as $type) {
+    foreach (['fcc_application', 'fcc_enquiry', 'fcc_investor'] as $type) {
         add_meta_box('fcc-send-email', 'Send Email', 'fcc_email_compose_box', $type, 'normal', 'default');
         add_meta_box('fcc-email-history', 'Email History', function ($post) {
             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fcc_email_history_html escapes every field; keep its data attributes and pagination buttons.
@@ -84,7 +84,7 @@ add_action('add_meta_boxes', function () {
 function fcc_email_compose_box($post) {
     if (!fcc_can_email_entry($post->ID)) { echo '<p>Email is available for private, active applications and enquiries.</p>'; return; }
     $recipient = sanitize_email(fcc_meta($post->ID, 'email')); $smtp = fcc_smtp_settings();
-    $settings = fcc_settings(); $reply_to = $settings[get_post_type($post) === 'fcc_application' ? 'hr_email' : 'contact_email'];
+    $settings = fcc_settings(); $reply_to = $settings[get_post_type($post) === 'fcc_application' ? 'hr_email' : (get_post_type($post) === 'fcc_investor' ? 'investor_email' : 'contact_email')];
     if (!is_email($reply_to)) { $reply_to = $smtp['from_email']; }
     $subject = get_post_type($post) === 'fcc_application' ? 'Regarding your application: ' . fcc_meta($post->ID, 'job_title') : 'Re: ' . fcc_meta($post->ID, 'subject');
     $subject = preg_replace('/^(.{0,200}).*$/us', '$1', sanitize_text_field($subject));
@@ -120,13 +120,13 @@ add_action('wp_ajax_fcc_entry_email_history', function () {
 });
 add_action('admin_enqueue_scripts', function () {
     $screen = get_current_screen();
-    if ($screen && $screen->base === 'post' && in_array($screen->post_type, ['fcc_application', 'fcc_enquiry'], true)) {
+    if ($screen && $screen->base === 'post' && in_array($screen->post_type, ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true)) {
         wp_enqueue_script('fcc-entry-email', FCC_URL . 'assets/entry-email.js', [], FCC_VERSION, true);
         wp_localize_script('fcc-entry-email', 'FCCEmail', ['ajax' => admin_url('admin-ajax.php')]);
     }
 });
 add_action('before_delete_post', function ($id, $post) {
-    if (!in_array($post->post_type, ['fcc_application', 'fcc_enquiry'], true)) { return; }
+    if (!in_array($post->post_type, ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true)) { return; }
     do {
         $children = get_posts(['post_type' => 'fcc_outgoing', 'post_status' => ['private', 'trash'], 'post_parent' => $id, 'posts_per_page' => 100, 'fields' => 'ids']);
         foreach ($children as $child) { wp_delete_post($child, true); }

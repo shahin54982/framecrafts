@@ -397,3 +397,13 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
     if (window.jQuery) window.jQuery(window).on('elementor/frontend/init', boot);
 })();
+document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[data-fcc-interest]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const target = document.getElementById(link.hash.slice(1));
+    const select = target?.matches('[data-fcc-investor]') ? target.querySelector('select[name="interest"]') : null;
+    if (!select || !Array.from(select.options).some(option => option.value === link.dataset.fccInterest)) return;
+    select.value = link.dataset.fccInterest;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    select.focus({ preventScroll: true });
+});

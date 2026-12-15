@@ -10,7 +10,7 @@ add_action('wp_ajax_fcc_submit', 'fcc_submit');
 add_action('wp_ajax_nopriv_fcc_submit', 'fcc_submit');
 function fcc_submission_data($input) {
     $data = [];
-    foreach (['kind', 'name', 'email', 'phone', 'cv', 'note', 'subject', 'message', 'website', 'request_id'] as $key) {
+    foreach (['kind', 'name', 'email', 'phone', 'cv', 'note', 'subject', 'message', 'organization', 'interest', 'website', 'request_id'] as $key) {
         $raw = isset($input[$key]) && is_scalar($input[$key]) ? (string) $input[$key] : '';
         $data[$key] = in_array($key, ['note', 'message'], true) ? sanitize_textarea_field($raw) : sanitize_text_field($raw);
     }
@@ -18,7 +18,7 @@ function fcc_submission_data($input) {
     return $data;
 }
 function fcc_validate_submission($data, $upload = null) {
-    if (!in_array($data['kind'], ['application', 'contact'], true)) { return new WP_Error('kind', __('Invalid form.', 'it-home-business-toolkit')); }
+    if (!in_array($data['kind'], ['application', 'contact', 'investor'], true)) { return new WP_Error('kind', __('Invalid form.', 'it-home-business-toolkit')); }
     if (!$data['name'] || strlen($data['name']) > 200) { return new WP_Error('name', __('Please enter your full name (up to 200 characters).', 'it-home-business-toolkit')); }
     if (!is_email($data['email']) || strlen($data['email']) > 254) { return new WP_Error('email', __('Please enter a valid email address.', 'it-home-business-toolkit')); }
     if (!preg_match('/^[a-zA-Z0-9-]{16,80}$/', $data['request_id'])) { return new WP_Error('request', __('Please reload the form and try again.', 'it-home-business-toolkit')); }
@@ -28,6 +28,10 @@ function fcc_validate_submission($data, $upload = null) {
         if (!$data['cv'] && !$upload) { return new WP_Error('cv', __('Please provide a CV / portfolio link or upload a PDF.', 'it-home-business-toolkit')); }
         if ($data['cv'] && (strlen($data['cv']) > 2000 || !wp_http_validate_url($data['cv']))) { return new WP_Error('cv', __('Please enter a valid public https:// or http:// CV / portfolio link.', 'it-home-business-toolkit')); }
         if (strlen($data['note']) > 10000) { return new WP_Error('note', __('Please shorten your cover note to 10,000 characters.', 'it-home-business-toolkit')); }
+    } elseif ($data['kind'] === 'investor') {
+        if (!isset(fcc_investor_interests()[$data['interest']]) || strlen($data['organization']) > 200 || strlen($data['message']) > 5000) {
+            return new WP_Error('investor_fields', 'Choose a valid area of interest and check the length of your message.');
+        }
     } else {
         if (!$data['subject'] || strlen($data['subject']) > 250) { return new WP_Error('subject', __('Please enter a subject (up to 250 characters).', 'it-home-business-toolkit')); }
         if (!$data['message'] || strlen($data['message']) > 20000) { return new WP_Error('message', __('Please enter a message (up to 20,000 characters).', 'it-home-business-toolkit')); }
@@ -66,11 +70,13 @@ function fcc_submit() {
     $turnstile_token = isset($_POST['turnstile_token']) && is_string($_POST['turnstile_token']) ? sanitize_text_field(wp_unslash($_POST['turnstile_token'])) : '';
     $verification = fcc_verify_turnstile($turnstile_token, $data['kind']);
     if (is_wp_error($verification)) { delete_option($lock); wp_send_json_error(['message' => $verification->get_error_message(), 'verification' => true], 403); }
-    $type = $data['kind'] === 'application' ? 'fcc_application' : 'fcc_enquiry';
+    $type = $data['kind'] === 'application' ? 'fcc_application' : ($data['kind'] === 'investor' ? 'fcc_investor' : 'fcc_enquiry');
+    if ($type === 'fcc_investor') { $data['subject'] = fcc_investor_interests()[$data['interest']]; }
     $id = wp_insert_post(['post_type' => $type, 'post_status' => 'private', 'post_title' => $data['name'] . ' — ' . ($data['kind'] === 'application' ? get_the_title($data['job_id']) : $data['subject'])], true);
     if (is_wp_error($id) || !$id) { delete_option($lock); wp_send_json_error(['message' => 'We could not save your submission. Please try again.'], 500); }
     $keep = $data['kind'] === 'application' ? ['name', 'email', 'phone', 'cv', 'note', 'job_id'] : ['name', 'email', 'subject', 'message'];
-    foreach ($keep as $key) { update_post_meta($id, '_fcc_' . $key, $data[$key]); }
+    if ($type === 'fcc_investor') { $keep = array_merge($keep, ['organization', 'interest']); }
+    foreach ($keep as $key) { update_post_meta($id, '_fcc_' . $key, wp_slash($data[$key])); }
     if ($upload) {
         $stored = add_option('fcc_cv_pdf_' . absint($id), $upload['data'], '', false);
         if (!$stored) { wp_delete_post($id, true); delete_option($lock); wp_send_json_error(['message' => 'Your CV could not be saved. Please try again.'], 500); }
@@ -80,7 +86,7 @@ function fcc_submit() {
     update_post_meta($id, '_fcc_entry_status', 'new');
     update_post_meta($id, '_fcc_email_status', 'pending');
     $settings = fcc_settings();
-    $message = $settings[$data['kind'] === 'application' ? 'application_success' : 'contact_success'];
+    $message = $type === 'fcc_investor' ? 'Thank you. Your investor inquiry has been received.' : $settings[$data['kind'] === 'application' ? 'application_success' : 'contact_success'];
     set_transient('fcc_done_' . $hash, $message, DAY_IN_SECONDS);
     fcc_notify($id);
     if ($data['kind'] === 'application') { fcc_confirm_application($id); }
@@ -89,10 +95,11 @@ function fcc_submit() {
 }
 function fcc_notify($id) {
     $type = get_post_type($id);
-    if (!in_array($type, ['fcc_application', 'fcc_enquiry'], true)) { return false; }
+    if (!in_array($type, ['fcc_application', 'fcc_enquiry', 'fcc_investor'], true)) { return false; }
     $settings = fcc_settings(); $application = $type === 'fcc_application';
-    $recipient = $settings[$application ? 'hr_email' : 'contact_email'];
+    $recipient = $settings[$application ? 'hr_email' : ($type === 'fcc_investor' ? 'investor_email' : 'contact_email')];
     $subject = strtr($settings[$application ? 'hr_subject' : 'contact_subject'], ['{job}' => fcc_meta($id, 'job_title'), '{subject}' => fcc_meta($id, 'subject'), '{name}' => fcc_meta($id, 'name')]);
+    if ($type === 'fcc_investor') { $subject = 'New investor inquiry: ' . fcc_meta($id, 'subject'); }
     $body = fcc_notification_email($id);
     $headers = ['Content-Type: text/html; charset=UTF-8', 'Reply-To: ' . sanitize_email(fcc_meta($id, 'email'))];
     if (is_email($settings['sender_email'])) { $headers[] = 'From: ' . sanitize_text_field($settings['sender_name']) . ' <' . sanitize_email($settings['sender_email']) . '>'; }
@@ -110,7 +117,7 @@ add_action('fcc_daily_cleanup', function () {
     $days = (int) fcc_settings()['retention_days'];
     if ($days > 0) {
         // Process bounded batches. Retention is disabled by default and explicitly opt-in.
-        $ids = get_posts(['post_type' => ['fcc_application', 'fcc_enquiry'], 'post_status' => ['private', 'trash'], 'posts_per_page' => 100,
+        $ids = get_posts(['post_type' => ['fcc_application', 'fcc_enquiry', 'fcc_investor'], 'post_status' => ['private', 'trash'], 'posts_per_page' => 100,
             'date_query' => [['before' => gmdate('Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS), 'column' => 'post_date_gmt']], 'fields' => 'ids']);
         foreach ($ids as $id) { wp_delete_post($id, true); }
     }
@@ -123,7 +130,7 @@ add_filter('wp_privacy_personal_data_exporters', function ($exporters) {
     $exporters['frame-crafts'] = ['exporter_friendly_name' => 'IT HOME Toolkit submissions', 'callback' => 'fcc_privacy_export']; return $exporters;
 });
 function fcc_privacy_entries($email, $page) {
-    return get_posts(['post_type' => ['fcc_application', 'fcc_enquiry', 'fcc_outgoing'], 'post_status' => ['private', 'trash'], 'posts_per_page' => 50, 'paged' => $page,
+    return get_posts(['post_type' => ['fcc_application', 'fcc_enquiry', 'fcc_investor', 'fcc_outgoing'], 'post_status' => ['private', 'trash'], 'posts_per_page' => 50, 'paged' => $page,
         'orderby' => 'ID', 'order' => 'ASC', 'meta_key' => '_fcc_email', 'meta_value' => $email]);
 }
 function fcc_privacy_export($email, $page = 1) {

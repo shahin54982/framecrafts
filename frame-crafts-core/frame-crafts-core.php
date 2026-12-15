@@ -2,7 +2,7 @@
 /**
  * Plugin Name: IT HOME Business Toolkit
  * Description: Jobs, events, teams, galleries and enquiries with Elementor widgets, private inboxes and optional SMTP.
- * Version: 1.5.0
+ * Version: 1.6.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Author: IT HOME
@@ -12,7 +12,7 @@
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  */
 if (!defined('ABSPATH')) { exit; }
-define('FCC_VERSION', '1.5.0');
+define('FCC_VERSION', '1.6.0');
 define('FCC_PATH', plugin_dir_path(__FILE__));
 define('FCC_URL', plugin_dir_url(__FILE__));
 require_once FCC_PATH . 'includes/content.php';
@@ -25,6 +25,7 @@ require_once FCC_PATH . 'includes/turnstile.php';
 require_once FCC_PATH . 'includes/admin.php';
 require_once FCC_PATH . 'includes/render.php';
 require_once FCC_PATH . 'includes/blog.php';
+require_once FCC_PATH . 'includes/investor.php';
 
 function fcc_activate() {
     fcc_roles();
@@ -44,6 +45,9 @@ add_action('elementor/widgets/register', function ($manager) {
     require_once FCC_PATH . 'includes/widgets.php';
     require_once FCC_PATH . 'includes/icon-box.php';
     require_once FCC_PATH . 'includes/blog-widget.php';
+    require_once FCC_PATH . 'includes/investor-widgets.php';
+    $manager->register(new FCC_Partnership_Cards_Widget());
+    $manager->register(new FCC_Investor_Inquiry_Widget());
     $manager->register(new FCC_Blog_Widget());
     $manager->register(new FCC_Icon_Box_Widget());
     foreach (['FCC_Jobs_Widget', 'FCC_Featured_Widget', 'FCC_Events_Widget', 'FCC_Gallery_Widget', 'FCC_Images_Widget', 'FCC_Team_Widget', 'FCC_Contact_Widget'] as $class) { $manager->register(new $class()); }
@@ -68,6 +72,7 @@ foreach (['jobs', 'featured', 'events', 'gallery', 'images', 'team', 'contact'] 
 function fcc_settings() {
     return wp_parse_args(get_option('fcc_settings', []), [
         'hr_email' => get_option('admin_email'), 'contact_email' => get_option('admin_email'),
+        'investor_email' => get_option('admin_email'),
         'sender_name' => get_bloginfo('name'), 'sender_email' => '',
         'hr_subject' => 'New application: {job}', 'contact_subject' => 'New enquiry: {subject}',
         'application_confirmation' => 1, 'confirmation_subject' => 'Application received: {job}',
@@ -90,6 +95,7 @@ function fcc_register_assets() {
     wp_register_style('fcc-icon-box', FCC_URL . 'assets/icon-box.css', ['fcc-fonts'], FCC_VERSION);
     wp_register_style('fcc-fonts', FCC_URL . 'assets/fonts.css', [], FCC_VERSION);
     wp_register_style('fcc-core', FCC_URL . 'assets/frontend.css', ['fcc-fonts'], FCC_VERSION);
+    wp_register_style('fcc-investor', FCC_URL . 'assets/investor.css', ['fcc-core'], FCC_VERSION);
     wp_register_script('fcc-core', FCC_URL . 'assets/frontend.js', [], FCC_VERSION, true);
     wp_localize_script('fcc-core', 'FCCConfig', ['ajax' => admin_url('admin-ajax.php')]);
 }

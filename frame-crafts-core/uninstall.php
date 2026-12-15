@@ -4,7 +4,7 @@ $settings = get_option('fcc_settings', []);
 if (empty($settings['delete_on_uninstall'])) { return; }
 global $wpdb;
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall must find all plugin records, including unregistered private post types; static SQL, followed by cache-aware wp_delete_post.
-$ids = $wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type IN ('fcc_job','fcc_event','fcc_member','fcc_application','fcc_enquiry','fcc_outgoing')");
+$ids = $wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type IN ('fcc_job','fcc_event','fcc_member','fcc_application','fcc_enquiry','fcc_investor','fcc_outgoing')");
 foreach ($ids as $id) { delete_option('fcc_cv_pdf_' . (int) $id); wp_delete_post((int) $id, true); }
 foreach (['fcc_department', 'fcc_event_category'] as $taxonomy) {
     register_taxonomy($taxonomy, null);
